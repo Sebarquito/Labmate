@@ -1,0 +1,2649 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabMate | Suite de Laboratorio Analítico</title>
+
+  <!-- Tipografía Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Estilos personalizados para barras de desplazamiento e impresión -->
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #52525b;
+    }
+
+    .dot-grid {
+      background-image: radial-gradient(#3f3f46 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Reglas de impresión en blanco y negro (A4 horizontal) */
+    @media print {
+      @page {
+        margin: 10mm;
+        size: A4 landscape;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        overflow: visible !important;
+        height: auto !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-reset-transform {
+        transform: scale(0.65) translate(0px, 0px) !important;
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+      }
+      .print-container {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      .page-break-inside-avoid {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-neutral-950 text-neutral-200 antialiased overflow-hidden print:overflow-visible print:bg-white print:text-black">
+
+  <!-- Contenedor principal de la aplicación -->
+  <div id="app" class="flex h-screen w-full overflow-hidden print:h-auto print:block">
+
+    <!-- Barra superior móvil (visible solo en < lg) -->
+    <header class="no-print lg:hidden fixed top-0 left-0 right-0 h-16 bg-neutral-900 border-b border-neutral-800 flex items-center justify-between px-4 z-40">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-sky-500 p-1.5 rounded-lg text-white">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a2 2 0 0 0 1.8 2.95h10.96a2 2 0 0 0 1.8-2.95l-5.068-10.127A2 2 0 0 1 14 9.527V2"/>
+            <path d="M8.5 2h7"/><path d="M6.5 16h11"/>
+          </svg>
+        </div>
+        <span class="text-lg font-bold text-white tracking-tight">LabMate</span>
+      </div>
+      <button id="btn-mobile-menu" class="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition" aria-label="Abrir menú">
+        <svg id="icon-menu-open" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        <svg id="icon-menu-close" class="w-6 h-6 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </header>
+
+    <!-- Fondo oscuro móvil cuando el menú está abierto -->
+    <div id="mobile-backdrop" class="no-print fixed inset-0 bg-black/60 z-40 hidden lg:hidden"></div>
+
+    <!-- Barra lateral fija en escritorio / deslizable en móvil -->
+    <aside id="sidebar" class="no-print fixed lg:static inset-y-0 left-0 z-50 w-64 bg-neutral-900 border-r border-neutral-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <!-- Logo -->
+      <div class="p-5 border-b border-neutral-800 flex items-center gap-3 h-16 lg:h-auto shrink-0">
+        <div class="bg-sky-500 p-2 rounded-lg text-white shadow-lg shadow-sky-500/20">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a2 2 0 0 0 1.8 2.95h10.96a2 2 0 0 0 1.8-2.95l-5.068-10.127A2 2 0 0 1 14 9.527V2"/>
+            <path d="M8.5 2h7"/><path d="M6.5 16h11"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-white leading-none">LabMate</h1>
+          <p class="text-[11px] text-neutral-400 mt-1">Gestión Analítica</p>
+        </div>
+      </div>
+
+      <!-- Navegación principal -->
+      <nav id="sidebar-nav" class="flex-1 py-4 px-3 space-y-1 overflow-y-auto custom-scrollbar">
+        <!-- Los botones se generan dinámicamente -->
+      </nav>
+
+      <!-- Pie de barra lateral: enlace al portal Soluciones Científicas -->
+      <div class="p-4 border-t border-neutral-800 space-y-2 shrink-0 bg-neutral-900/80">
+        <a href="./index.html" class="flex items-center gap-2 text-xs font-medium text-neutral-400 hover:text-sky-400 transition-colors py-1">
+          <span>&larr; Soluciones Científicas</span>
+        </a>
+        <p class="text-[10px] text-neutral-500 leading-relaxed">
+          Uso académico (<em>as-is</em>). Verifique los cálculos críticos antes de publicar.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Área de contenido principal -->
+    <main id="main-content" class="flex-1 overflow-y-auto bg-neutral-950 relative w-full pt-16 lg:pt-0 custom-scrollbar print:pt-0 print:bg-white print:overflow-visible">
+      <!-- Aquí se renderiza el módulo activo -->
+    </main>
+  </div>
+
+  <!-- Contenedor de notificaciones flotantes (Toasts) -->
+  <div id="toast-container" class="no-print fixed top-20 lg:top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Modal reutilizable (reemplaza alert / confirm / prompt nativos) -->
+  <div id="modal-overlay" class="no-print fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div id="modal-box" class="bg-neutral-900 border border-neutral-700 rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-neutral-800 flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-white"></h3>
+        <button id="modal-close" class="text-neutral-400 hover:text-white p-1 rounded-lg transition">&times;</button>
+      </div>
+      <div id="modal-body" class="p-5 space-y-4 text-sm text-neutral-300"></div>
+      <div id="modal-footer" class="px-5 py-3.5 bg-neutral-950/60 border-t border-neutral-800 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT MODULAR (SIN COMPILACIÓN, 100% EDITABLE)                   -->
+  <!-- ===================================================================== -->
+  <script>
+    'use strict';
+
+    /* =======================================================================
+       1. CONSTANTES Y CATÁLOGOS
+       ======================================================================= */
+
+    const REAGENT_CATALOG = {
+      'Fluoroquinolonas': [
+        { name: 'Ciprofloxacino', molarMass: 331.34 },
+        { name: 'Enrofloxacino', molarMass: 359.39 },
+        { name: 'Levofloxacino', molarMass: 361.36 },
+      ],
+      'Sulfonamidas': [
+        { name: 'Sulfametoxazol', molarMass: 253.28 },
+        { name: 'Sulfametazina', molarMass: 278.33 },
+        { name: 'Sulfadiazina', molarMass: 250.27 },
+      ],
+      'Otros Antibióticos': [
+        { name: 'Amoxicilina', molarMass: 365.40 },
+        { name: 'Tetraciclina', molarMass: 444.43 },
+      ],
+      'Ácidos y Bases': [
+        { name: 'Ácido Clorhídrico (HCl)', molarMass: 36.46, eq: 1 },
+        { name: 'Hidróxido de Sodio (NaOH)', molarMass: 40.00, eq: 1 },
+      ],
+      'Sales y Buffers': [
+        { name: 'Cloruro de Sodio (NaCl)', molarMass: 58.44 },
+        { name: 'Nitrato de Potasio (KNO3)', molarMass: 101.10 },
+        { name: 'Fosfato monosódico (NaH2PO4)', molarMass: 119.98 },
+        { name: 'Fosfato disódico (Na2HPO4)', molarMass: 141.96 },
+        { name: 'Fosfato dibásico K (K2HPO4)', molarMass: 174.20 },
+        { name: 'TRIS base', molarMass: 121.14 },
+      ],
+    };
+
+    const SOIL_PROPERTIES_CATALOG = [
+      { name: 'pH (H2O)', unit: 'Adim.' },
+      { name: 'Materia Orgánica', unit: '%' },
+      { name: 'Nitrógeno Total', unit: '%' },
+      { name: 'Fósforo de Olsen', unit: 'mg/kg' },
+      { name: 'Potasio Intercambiable', unit: 'cmol+/kg' },
+      { name: 'Conductividad Eléctrica', unit: 'dS/m' },
+      { name: 'Densidad Aparente', unit: 'g/cm3' },
+    ];
+
+    const CONCENTRATION_UNITS = ['M', 'mM', 'µM', 'N', '%pv', 'ppm', 'ppb'];
+    const MOLAR_UNITS = new Set(['M', 'mM', 'µM', 'N']);
+    const MASS_UNITS = new Set(['%pv', 'ppm', 'ppb']);
+
+    const WORKFLOW_ACTIONS = [
+      { type: 'Pesar', label: '⚖️ Pesar', hover: 'hover:bg-sky-900/40 hover:border-sky-500' },
+      { type: 'Extraer', label: '🧪 Extraer / Solvente', hover: 'hover:bg-indigo-900/40 hover:border-indigo-500' },
+      { type: 'Disolver', label: '💧 Disolver', hover: 'hover:bg-teal-900/40 hover:border-teal-500' },
+      { type: 'Agitar', label: '🔄 Agitar', hover: 'hover:bg-emerald-900/40 hover:border-emerald-500' },
+      { type: 'Calentar', label: '🔥 Calentar', hover: 'hover:bg-orange-900/40 hover:border-orange-500' },
+      { type: 'Centrifugar', label: '🌀 Centrifugar', hover: 'hover:bg-amber-900/40 hover:border-amber-500' },
+      { type: 'Filtrar', label: '🔬 Filtrar', hover: 'hover:bg-rose-900/40 hover:border-rose-500' },
+      { type: 'Lavar', label: '🚿 Lavar', hover: 'hover:bg-cyan-900/40 hover:border-cyan-500' },
+      { type: 'Purificar', label: '🧬 Purificar (SPE)', hover: 'hover:bg-fuchsia-900/40 hover:border-fuchsia-500' },
+      { type: 'Inyectar', label: '💻 Análisis / Equipo', hover: 'hover:bg-purple-900/40 hover:border-purple-500' },
+    ];
+
+    const DEFAULT_RAW_INVENTORY = [
+      { id: 'raw1', name: 'Ciprofloxacino', molarMass: 331.34, initialMass: 5, remainingMass: 5, unit: 'g' },
+    ];
+
+    const DEFAULT_PROTOCOLS = [
+      {
+        id: 'p1',
+        name: 'Extracción de Contaminantes',
+        nodes: [
+          { id: 'n1', type: 'Pesar', title: 'Pesar Muestra', desc: '5g Suelo Andisol', x: 50, y: 120 },
+          { id: 'n2', type: 'Extraer', title: 'Adición Solvente', desc: '10 mL Tampón Fosfato', x: 290, y: 120 },
+          { id: 'n3', type: 'Agitar', title: 'Agitación Orbital', desc: '30 min a 200 rpm', x: 530, y: 120 },
+          { id: 'n4', type: 'Centrifugar', title: 'Centrifugación', desc: '4000 rpm x 10 min', x: 770, y: 120 },
+          { id: 'n5', type: 'Filtrar', title: 'Filtración', desc: 'Filtro Jeringa 0.22 µm', x: 770, y: 280 },
+          { id: 'n6', type: 'Inyectar', title: 'Análisis HPLC', desc: 'Detectar contaminantes', x: 1010, y: 280 },
+        ],
+        edges: [
+          { from: 'n1', to: 'n2' },
+          { from: 'n2', to: 'n3' },
+          { from: 'n3', to: 'n4' },
+          { from: 'n4', to: 'n5' },
+          { from: 'n5', to: 'n6' },
+        ],
+      },
+    ];
+
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', icon: '<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>' },
+      { id: 'raw_inventory', label: 'Inventario Reactivos', icon: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>' },
+      { id: 'inventory', label: 'Soluciones Stock', icon: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>' },
+      { id: 'lab', label: 'Calculadora', icon: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>' },
+      { id: 'plan', label: 'Planificación', icon: '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/>' },
+      { id: 'calibration', label: 'Curvas Calibrado', icon: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>' },
+      { id: 'properties', label: 'Propiedades (BBDD)', icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>' },
+      { id: 'workflows', label: 'Protocolos', icon: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/><path d="M6 9v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"/><path d="M12 13v2"/>' },
+      { id: 'labels', label: 'Etiquetas', icon: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
+    ];
+
+    /* =======================================================================
+       2. ESTADO Y PERSISTENCIA (localStorage)
+       ======================================================================= */
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null) return JSON.parse(JSON.stringify(fallback));
+        return JSON.parse(raw);
+      } catch (err) {
+        console.warn(`Error leyendo ${key}:`, err);
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+
+    function normalizeCalSignals(obj) {
+      if (!obj || typeof obj !== 'object') return {};
+      const out = {};
+      Object.keys(obj).forEach((k) => {
+        out[k] = typeof obj[k] === 'string' ? [obj[k], '', ''] : (Array.isArray(obj[k]) ? obj[k] : ['', '', '']);
+      });
+      return out;
+    }
+
+    const state = {
+      activeTab: 'dashboard',
+
+      // Datos persistentes
+      rawInventory: loadJSON('labmate_rawInventory', DEFAULT_RAW_INVENTORY),
+      inventory: loadJSON('labmate_inventory', []),
+      calSignalName: localStorage.getItem('labmate_calSignalName') || 'Área (mAU*s)',
+      calSignals: normalizeCalSignals(loadJSON('labmate_calSignals', {})),
+      pCols: loadJSON('labmate_pCols', []),
+      pRows: loadJSON('labmate_pRows', []),
+      plans: loadJSON('labmate_plans', []),
+      protocols: loadJSON('labmate_protocols', DEFAULT_PROTOCOLS),
+
+      // Estados de UI (no persistentes)
+      rawForm: { name: '', molarMass: '', initialMass: '', unit: 'g' },
+      stockForm: { name: '', molarMass: '', equivalence: '1', concentration: '', unit: 'M', volume: '', isStandard: false },
+      dilForm: { selectedStockId: 'manual', c1: '', unit1: 'M', molarMass: '', eq: '1', c2: '', unit2: 'µM', v2: '', isStandard: false },
+
+      // Planificación
+      selectedPlanId: '',
+      planPositions: {},
+      planPan: { x: 0, y: 0 },
+      planZoom: 1,
+      planBoxScale: 1,
+
+      // Calibración (filtros obligatorios por analito y unidad)
+      calFilterAnalyte: '',
+      calFilterUnit: '',
+      calLimits: { maxX: '', maxY: '' },
+
+      // PCA
+      pcaResult: null,
+      pcaError: '',
+
+      // Protocolos
+      selectedProtocolId: '',
+      protoPan: { x: 0, y: 0 },
+    };
+
+    // Inicializar selección de protocolo por defecto si existe
+    if (state.protocols.length > 0) {
+      state.selectedProtocolId = state.protocols[0].id;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('labmate_rawInventory', JSON.stringify(state.rawInventory));
+        localStorage.setItem('labmate_inventory', JSON.stringify(state.inventory));
+        localStorage.setItem('labmate_calSignalName', state.calSignalName);
+        localStorage.setItem('labmate_calSignals', JSON.stringify(state.calSignals));
+        localStorage.setItem('labmate_pCols', JSON.stringify(state.pCols));
+        localStorage.setItem('labmate_pRows', JSON.stringify(state.pRows));
+        localStorage.setItem('labmate_plans', JSON.stringify(state.plans));
+        localStorage.setItem('labmate_protocols', JSON.stringify(state.protocols));
+      } catch (err) {
+        showToast('No se pudo guardar en localStorage (espacio insuficiente).', 'error');
+      }
+    }
+
+    /* =======================================================================
+       3. CÁLCULOS ANALÍTICOS Y QUIMIOMETRÍA
+       ======================================================================= */
+
+    function generateId() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+      return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function generateBatchId() {
+      const d = new Date();
+      const yy = d.getFullYear().toString().slice(2);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      return `LMB-${yy}${mm}${dd}-${rand}`;
+    }
+
+    /**
+     * Obtiene el nombre base de un analito quitando el sufijo " (Dil)" repetido
+     * para agrupar correctamente estándares en las curvas de calibración.
+     */
+    function getBaseAnalyteName(name) {
+      return String(name || '').replace(/(\s*\(Dil\))+$/i, '').trim() || 'Sin nombre';
+    }
+
+    /**
+     * Calcula la masa a pesar (en gramos) para preparar un stock primario.
+     */
+    function calcMassToWeighGrams(form) {
+      const mm = parseFloat(form.molarMass);
+      const conc = parseFloat(form.concentration);
+      const volMl = parseFloat(form.volume);
+      const eq = parseFloat(form.equivalence) || 1;
+      const unit = form.unit;
+
+      if (!(conc > 0) || !(volMl > 0)) return null;
+      const volL = volMl / 1000;
+
+      let grams = null;
+      switch (unit) {
+        case 'M':
+          grams = mm > 0 ? conc * volL * mm : null;
+          break;
+        case 'mM':
+          grams = mm > 0 ? conc * 1e-3 * volL * mm : null;
+          break;
+        case 'µM':
+          grams = mm > 0 ? conc * 1e-6 * volL * mm : null;
+          break;
+        case 'N':
+          grams = mm > 0 && eq > 0 ? (conc * volL * mm) / eq : null;
+          break;
+        case '%pv':
+          // g / 100 mL
+          grams = (conc * volMl) / 100;
+          break;
+        case 'ppm':
+          // mg / L -> g = (mg/L * L) / 1000
+          grams = (conc * volL) / 1000;
+          break;
+        case 'ppb':
+          // µg / L -> g = (µg/L * L) / 1e6
+          grams = (conc * volL) / 1e6;
+          break;
+        default:
+          return null;
+      }
+      return grams !== null && grams > 0 && isFinite(grams) ? grams : null;
+    }
+
+    /**
+     * Convierte una concentración a Molaridad (M) o a g/L.
+     * Permite convertir entre unidades del mismo tipo sin exigir masa molar.
+     */
+    function toMolarity(val, unit, molarMass, eq) {
+      const v = parseFloat(val);
+      const mm = parseFloat(molarMass);
+      const e = parseFloat(eq) || 1;
+      if (isNaN(v)) return null;
+      switch (unit) {
+        case 'M': return v;
+        case 'mM': return v * 1e-3;
+        case 'µM': return v * 1e-6;
+        case 'N': return e > 0 ? v / e : null;
+        case '%pv': return mm > 0 ? (v * 10) / mm : null;
+        case 'ppm': return mm > 0 ? (v / 1000) / mm : null;
+        case 'ppb': return mm > 0 ? (v / 1e6) / mm : null;
+        default: return null;
+      }
+    }
+
+    function toGramsPerLiter(val, unit) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return null;
+      switch (unit) {
+        case '%pv': return v * 10;
+        case 'ppm': return v / 1000;
+        case 'ppb': return v / 1e6;
+        default: return null;
+      }
+    }
+
+    /**
+     * Calcula la alícuota V1 (C1*V1 = C2*V2) manejando stock trazable y modo manual.
+     */
+    function calcDilution() {
+      const d = state.dilForm;
+      const isManual = d.selectedStockId === 'manual';
+      const parent = isManual ? null : state.inventory.find((s) => s.id === d.selectedStockId);
+
+      const c1Val = parseFloat(parent ? parent.concentration : d.c1);
+      const u1 = parent ? parent.unit : d.unit1;
+      const c2Val = parseFloat(d.c2);
+      const u2 = d.unit2;
+      const v2Val = parseFloat(d.v2);
+
+      if (!(c1Val > 0) || !(c2Val > 0) || !(v2Val > 0)) return null;
+
+      const mm = parseFloat(parent ? parent.molarMass : d.molarMass);
+      const eq = parseFloat(parent ? (parent.eq || 1) : (d.eq || 1)) || 1;
+
+      let c1Std = null;
+      let c2Std = null;
+
+      // Si ambas unidades son másicas, comparar en g/L sin requerir masa molar
+      if (MASS_UNITS.has(u1) && MASS_UNITS.has(u2)) {
+        c1Std = toGramsPerLiter(c1Val, u1);
+        c2Std = toGramsPerLiter(c2Val, u2);
+      } else if (MOLAR_UNITS.has(u1) && MOLAR_UNITS.has(u2)) {
+        // Si ambas son molares, comparar en M sin requerir masa molar
+        c1Std = toMolarity(c1Val, u1, mm, eq);
+        c2Std = toMolarity(c2Val, u2, mm, eq);
+      } else {
+        // Cruce entre unidades molares y másicas: requiere masa molar
+        if (!(mm > 0)) {
+          return { error: 'Se requiere la Masa Molar (g/mol) para convertir entre unidades molares y másicas.' };
+        }
+        c1Std = toMolarity(c1Val, u1, mm, eq);
+        c2Std = toMolarity(c2Val, u2, mm, eq);
+      }
+
+      if (c1Std === null || c2Std === null || c1Std <= 0) {
+        return { error: 'Parámetros de concentración inválidos.' };
+      }
+      if (c2Std >= c1Std) {
+        return { error: 'La concentración objetivo (C2) debe ser estrictamente menor que C1.' };
+      }
+
+      const v1_mL = (c2Std * v2Val) / c1Std;
+      if (parent && v1_mL > parent.remainingVolume) {
+        return {
+          error: `Volumen insuficiente en stock origen: requiere ${v1_mL.toFixed(3)} mL y solo quedan ${parent.remainingVolume.toFixed(2)} mL.`,
+        };
+      }
+
+      return {
+        v1_mL: v1_mL.toFixed(4),
+        v1_uL: (v1_mL * 1000).toFixed(1),
+        v1_num: v1_mL,
+      };
+    }
+
+    /**
+     * Regresión lineal ordinaria (OLS) para los estándares filtrados por analito y unidad.
+     */
+    function calcCalibration(filteredStandards) {
+      const points = [];
+      const averages = [];
+
+      filteredStandards.forEach((std) => {
+        const x = parseFloat(std.concentration);
+        const reps = (state.calSignals[std.id] || [])
+          .map((v) => parseFloat(v))
+          .filter((v) => !isNaN(v));
+
+        if (reps.length > 0 && !isNaN(x)) {
+          const avg = reps.reduce((a, b) => a + b, 0) / reps.length;
+          const variance = reps.length > 1
+            ? reps.reduce((acc, v) => acc + Math.pow(v - avg, 2), 0) / (reps.length - 1)
+            : 0;
+          const sd = Math.sqrt(variance);
+          const rsd = avg !== 0 && reps.length > 1 ? (sd / Math.abs(avg)) * 100 : null;
+
+          averages.push({
+            stdName: std.name,
+            batchId: std.batchId,
+            x,
+            avg,
+            sd,
+            rsd,
+            reps: reps.length,
+          });
+
+          reps.forEach((y) => points.push({ x, y }));
+        }
+      });
+
+      if (points.length < 2) return null;
+
+      const n = points.length;
+      let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0;
+      points.forEach((p) => {
+        sumX += p.x;
+        sumY += p.y;
+        sumXY += p.x * p.y;
+        sumX2 += p.x * p.x;
+        sumY2 += p.y * p.y;
+      });
+
+      const denom = n * sumX2 - sumX * sumX;
+      if (denom === 0) return null;
+
+      const m = (n * sumXY - sumX * sumY) / denom;
+      const b = (sumY - m * sumX) / n;
+
+      const rNum = n * sumXY - sumX * sumY;
+      const rDen = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
+      const r2 = rDen === 0 ? 0 : Math.pow(rNum / rDen, 2);
+
+      let ssRes = 0;
+      points.forEach((p) => {
+        const yHat = m * p.x + b;
+        ssRes += Math.pow(p.y - yHat, 2);
+      });
+
+      const syx = n > 2 ? Math.sqrt(ssRes / (n - 2)) : 0;
+      const lod = m === 0 ? 0 : (3.3 * syx) / Math.abs(m);
+      const loq = m === 0 ? 0 : (10 * syx) / Math.abs(m);
+
+      return {
+        m,
+        b,
+        r2,
+        syx,
+        lod,
+        loq,
+        points,
+        averages,
+        maxX: Math.max(...points.map((p) => p.x)),
+        maxY: Math.max(...points.map((p) => p.y)),
+      };
+    }
+
+    /**
+     * Análisis de Componentes Principales (PCA) determinista:
+     * 1. Estandarización Z-score por columna.
+     * 2. Matriz de correlación muestral.
+     * 3. Iteración de potencia con vector inicial determinista + deflación de Hotelling.
+     */
+    function computePCA(matrix) {
+      const rows = matrix.length;
+      const cols = matrix[0].length;
+
+      // 1. Media y desviación estándar por columna
+      const means = [];
+      const stds = [];
+      for (let j = 0; j < cols; j++) {
+        const colVals = matrix.map((row) => row[j]);
+        const mean = colVals.reduce((a, b) => a + b, 0) / rows;
+        const variance = colVals.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / (rows - 1 || 1);
+        means.push(mean);
+        stds.push(Math.sqrt(variance) || 1);
+      }
+
+      // Matriz estandarizada Z
+      const Z = matrix.map((row) => row.map((v, j) => (v - means[j]) / stds[j]));
+
+      // 2. Matriz de correlación R (cols x cols)
+      const R = Array.from({ length: cols }, () => Array(cols).fill(0));
+      for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < cols; j++) {
+          let sum = 0;
+          for (let k = 0; k < rows; k++) {
+            sum += Z[k][i] * Z[k][j];
+          }
+          R[i][j] = sum / (rows - 1 || 1);
+        }
+      }
+
+      // 3. Iteración de potencia determinista
+      const powerIteration = (mat) => {
+        // Vector inicial fijo (evita cambios aleatorios de signo entre ejecuciones)
+        let v = Array.from({ length: cols }, (_, idx) => 1 / (idx + 1));
+        let norm = Math.sqrt(v.reduce((acc, x) => acc + x * x, 0)) || 1;
+        v = v.map((x) => x / norm);
+
+        for (let iter = 0; iter < 80; iter++) {
+          const next = Array(cols).fill(0);
+          for (let i = 0; i < cols; i++) {
+            for (let j = 0; j < cols; j++) {
+              next[i] += mat[i][j] * v[j];
+            }
+          }
+          norm = Math.sqrt(next.reduce((acc, x) => acc + x * x, 0));
+          if (norm === 0) break;
+          v = next.map((x) => x / norm);
+        }
+
+        // Convención determinista de signo: el componente de mayor magnitud es positivo
+        let maxAbsIdx = 0;
+        for (let i = 1; i < cols; i++) {
+          if (Math.abs(v[i]) > Math.abs(v[maxAbsIdx])) maxAbsIdx = i;
+        }
+        if (v[maxAbsIdx] < 0) v = v.map((x) => -x);
+
+        // Autovalor de Rayleigh
+        let lambda = 0;
+        for (let i = 0; i < cols; i++) {
+          let rv = 0;
+          for (let j = 0; j < cols; j++) rv += mat[i][j] * v[j];
+          lambda += v[i] * rv;
+        }
+        return { v, lambda: Math.max(0, lambda) };
+      };
+
+      const trace = R.reduce((acc, row, idx) => acc + row[idx], 0) || 1;
+      const pc1 = powerIteration(R);
+
+      // Deflación de Hotelling para extraer PC2 ortogonal
+      const R2 = Array.from({ length: cols }, (_, i) =>
+        Array.from({ length: cols }, (_, j) => R[i][j] - pc1.lambda * pc1.v[i] * pc1.v[j])
+      );
+      const pc2 = powerIteration(R2);
+
+      const projected = Z.map((row) => {
+        let x = 0, y = 0;
+        for (let j = 0; j < cols; j++) {
+          x += row[j] * pc1.v[j];
+          y += row[j] * pc2.v[j];
+        }
+        return { x, y };
+      });
+
+      return {
+        projected,
+        var1: ((pc1.lambda / trace) * 100).toFixed(1),
+        var2: ((pc2.lambda / trace) * 100).toFixed(1),
+      };
+    }
+
+    /* =======================================================================
+       4. UTILIDADES DE INTERFAZ (Escapado HTML, Toasts y Modales)
+       ======================================================================= */
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles =
+        type === 'error'
+          ? 'bg-red-950/95 border-red-600/80 text-red-100'
+          : type === 'warning'
+            ? 'bg-amber-950/95 border-amber-500/80 text-amber-100'
+            : 'bg-emerald-950/95 border-emerald-500/80 text-emerald-100';
+
+      el.className = `pointer-events-auto px-4 py-3 rounded-lg border shadow-xl text-sm font-medium flex items-start gap-2.5 transition-opacity duration-300 ${styles}`;
+      el.innerHTML = `<span class="mt-0.5 shrink-0">${type === 'error' ? '⚠️' : type === 'warning' ? 'ℹ️' : '✅'}</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3800);
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    /**
+     * Abre un modal de confirmación (reemplazo seguro de window.confirm).
+     */
+    function openConfirmModal({ title, message, confirmLabel = 'Confirmar', danger = false, onConfirm }) {
+      const overlay = document.getElementById('modal-overlay');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = `<p class="text-neutral-300 leading-relaxed">${escapeHtml(message)}</p>`;
+      const footer = document.getElementById('modal-footer');
+      footer.innerHTML = `
+        <button id="modal-cancel-btn" class="px-4 py-2 rounded-lg text-sm font-medium bg-neutral-800 hover:bg-neutral-700 text-neutral-200 transition">Cancelar</button>
+        <button id="modal-ok-btn" class="px-4 py-2 rounded-lg text-sm font-bold text-white transition ${danger ? 'bg-red-600 hover:bg-red-500' : 'bg-sky-600 hover:bg-sky-500'}">${escapeHtml(confirmLabel)}</button>
+      `;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      document.getElementById('modal-cancel-btn').onclick = closeModal;
+      document.getElementById('modal-ok-btn').onclick = () => {
+        closeModal();
+        onConfirm();
+      };
+    }
+
+    /**
+     * Abre un modal de entrada de texto (reemplazo seguro de window.prompt).
+     */
+    function openPromptModal({ title, fields, submitLabel = 'Guardar', onSubmit }) {
+      const overlay = document.getElementById('modal-overlay');
+      document.getElementById('modal-title').textContent = title;
+      const body = document.getElementById('modal-body');
+      body.innerHTML = fields
+        .map(
+          (f, idx) => `
+          <div>
+            <label class="block text-xs font-semibold text-neutral-400 uppercase mb-1.5">${escapeHtml(f.label)}</label>
+            <input id="modal-field-${idx}" type="text" value="${escapeHtml(f.value || '')}" placeholder="${escapeHtml(f.placeholder || '')}"
+              class="w-full px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-lg text-sm text-white outline-none focus:border-sky-500" />
+          </div>`
+        )
+        .join('');
+
+      const footer = document.getElementById('modal-footer');
+      footer.innerHTML = `
+        <button id="modal-cancel-btn" class="px-4 py-2 rounded-lg text-sm font-medium bg-neutral-800 hover:bg-neutral-700 text-neutral-200 transition">Cancelar</button>
+        <button id="modal-ok-btn" class="px-4 py-2 rounded-lg text-sm font-bold bg-sky-600 hover:bg-sky-500 text-white transition">${escapeHtml(submitLabel)}</button>
+      `;
+
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      const firstInput = document.getElementById('modal-field-0');
+      if (firstInput) setTimeout(() => firstInput.focus(), 30);
+
+      const submitHandler = () => {
+        const values = fields.map((_, idx) => document.getElementById(`modal-field-${idx}`).value.trim());
+        if (fields[0].required !== false && !values[0]) {
+          showToast('Completa el campo principal antes de continuar.', 'error');
+          return;
+        }
+        closeModal();
+        onSubmit(values);
+      };
+
+      document.getElementById('modal-cancel-btn').onclick = closeModal;
+      document.getElementById('modal-ok-btn').onclick = submitHandler;
+      body.querySelectorAll('input').forEach((inp) => {
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') submitHandler();
+        });
+      });
+    }
+
+    /* =======================================================================
+       5. RENDERIZADO DE NAVEGACIÓN Y VISTAS (9 MÓDULOS)
+       ======================================================================= */
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = NAV_ITEMS.map((item) => {
+        const active = state.activeTab === item.id;
+        return `
+          <button data-tab="${item.id}" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+            active
+              ? 'bg-sky-900/40 text-sky-400 border border-sky-800/60'
+              : 'text-neutral-400 hover:bg-neutral-800/80 hover:text-neutral-200 border border-transparent'
+          }">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg>
+            <span class="truncate">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      nav.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          toggleMobileMenu(false);
+          renderApp();
+        });
+      });
+    }
+
+    function renderApp() {
+      renderSidebar();
+      const main = document.getElementById('main-content');
+      switch (state.activeTab) {
+        case 'dashboard': renderDashboard(main); break;
+        case 'raw_inventory': renderRawInventory(main); break;
+        case 'inventory': renderStockInventory(main); break;
+        case 'lab': renderDilutionCalculator(main); break;
+        case 'plan': renderDilutionPlans(main); break;
+        case 'calibration': renderCalibration(main); break;
+        case 'properties': renderPropertiesAndPCA(main); break;
+        case 'workflows': renderWorkflows(main); break;
+        case 'labels': renderLabels(main); break;
+      }
+    }
+
+    /* ----- MÓDULO 1: DASHBOARD Y RESPALDO JSON ----- */
+    function renderDashboard(container) {
+      const standardsCount = state.inventory.filter((s) => s.isStandard).length;
+      const cards = [
+        { label: 'Reactivos Puros', val: state.rawInventory.length, color: 'text-amber-400 bg-amber-500/10', icon: '📦' },
+        { label: 'Soluciones Creadas', val: state.inventory.length, color: 'text-sky-400 bg-sky-500/10', icon: '🧪' },
+        { label: 'Estándares Analíticos', val: standardsCount, color: 'text-emerald-400 bg-emerald-500/10', icon: '📈' },
+        { label: 'Muestras Registradas', val: state.pRows.length, color: 'text-indigo-400 bg-indigo-500/10', icon: '🗂️' },
+        { label: 'Planes de Dilución', val: state.plans.length, color: 'text-fuchsia-400 bg-fuchsia-500/10', icon: '🌿' },
+        { label: 'Protocolos de Trabajo', val: state.protocols.length, color: 'text-orange-400 bg-orange-500/10', icon: '⚙️' },
+      ];
+
+      container.innerHTML = `
+        <div class="w-full max-w-7xl mx-auto px-4 md:px-8 py-6 space-y-8">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Dashboard Institucional</h2>
+            <p class="text-sm text-neutral-400 mt-1">Resumen general de registros almacenados localmente en este navegador.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${cards.map((c) => `
+              <div class="bg-neutral-900 p-5 rounded-xl border border-neutral-800 flex items-center gap-4 shadow-sm">
+                <div class="w-12 h-12 rounded-lg flex items-center justify-center text-xl ${c.color}">${c.icon}</div>
+                <div>
+                  <p class="text-3xl font-black text-white leading-none">${c.val}</p>
+                  <p class="text-xs text-neutral-400 uppercase font-semibold tracking-wide mt-1.5">${c.label}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Respaldo de Datos -->
+          <section class="bg-neutral-900 rounded-xl border border-neutral-800 p-6 space-y-4">
+            <div>
+              <h3 class="text-base font-bold text-white">Respaldo y Portabilidad de Datos (localStorage)</h3>
+              <p class="text-xs text-neutral-400 mt-1">
+                Tus datos se guardan exclusivamente en la memoria de este navegador. Exporta periódicamente un archivo JSON para resguardar tus registros o transferirlos a otro equipo.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button id="btn-export-json" class="bg-sky-600 hover:bg-sky-500 text-white px-4 py-2.5 rounded-lg text-sm font-bold transition">
+                Exportar Respaldo (.json)
+              </button>
+              <label class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 px-4 py-2.5 rounded-lg text-sm font-bold border border-neutral-700 cursor-pointer transition">
+                Importar Respaldo (.json)
+                <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+              <button id="btn-clear-db" class="bg-red-950/60 hover:bg-red-900/70 text-red-300 px-4 py-2.5 rounded-lg text-sm font-bold border border-red-900/70 transition ml-auto">
+                Limpiar Base de Datos
+              </button>
+            </div>
+          </section>
+        </div>
+      `;
+
+      document.getElementById('btn-export-json').onclick = () => {
+        const backup = {
+          app: 'LabMate',
+          version: '2.0',
+          exportedAt: new Date().toISOString(),
+          data: {
+            rawInventory: state.rawInventory,
+            inventory: state.inventory,
+            calSignalName: state.calSignalName,
+            calSignals: state.calSignals,
+            pCols: state.pCols,
+            pRows: state.pRows,
+            plans: state.plans,
+            protocols: state.protocols,
+          },
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const stamp = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `labmate_respaldo_${stamp}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Respaldo JSON descargado correctamente.');
+      };
+
+      document.getElementById('input-import-json').onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            const payload = parsed.data || parsed;
+            if (!Array.isArray(payload.rawInventory) || !Array.isArray(payload.inventory)) {
+              throw new Error('Estructura de archivo inválida');
+            }
+            state.rawInventory = payload.rawInventory;
+            state.inventory = payload.inventory;
+            state.calSignalName = typeof payload.calSignalName === 'string' ? payload.calSignalName : 'Área (mAU*s)';
+            state.calSignals = normalizeCalSignals(payload.calSignals || {});
+            state.pCols = Array.isArray(payload.pCols) ? payload.pCols : [];
+            state.pRows = Array.isArray(payload.pRows) ? payload.pRows : [];
+            state.plans = Array.isArray(payload.plans) ? payload.plans : [];
+            state.protocols = Array.isArray(payload.protocols) ? payload.protocols : [];
+            state.selectedPlanId = state.plans[0]?.id || '';
+            state.selectedProtocolId = state.protocols[0]?.id || '';
+            saveState();
+            showToast('Respaldo importado y restaurado con éxito.');
+            renderApp();
+          } catch (err) {
+            showToast('El archivo seleccionado no es un respaldo válido de LabMate.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      document.getElementById('btn-clear-db').onclick = () => {
+        openConfirmModal({
+          title: 'Limpiar Base de Datos',
+          message: '¿Estás seguro? Se eliminarán todos los inventarios, soluciones, curvas, planes, protocolos y propiedades guardados en este navegador.',
+          confirmLabel: 'Sí, eliminar todo',
+          danger: true,
+          onConfirm: () => {
+            state.rawInventory = [];
+            state.inventory = [];
+            state.calSignals = {};
+            state.pCols = [];
+            state.pRows = [];
+            state.plans = [];
+            state.protocols = [];
+            state.selectedPlanId = '';
+            state.selectedProtocolId = '';
+            state.pcaResult = null;
+            localStorage.clear();
+            showToast('Base de datos limpiada correctamente.');
+            renderApp();
+          },
+        });
+      };
+    }
+
+    /* ----- MÓDULO 2: INVENTARIO DE REACTIVOS ----- */
+    function renderRawInventory(container) {
+      const catalogOptions = Object.entries(REAGENT_CATALOG)
+        .map(
+          ([cat, items]) =>
+            `<optgroup label="${escapeHtml(cat)}">${items
+              .map((it) => `<option value="${escapeHtml(it.name)}">${escapeHtml(it.name)} (${it.molarMass} g/mol)</option>`)
+              .join('')}</optgroup>`
+        )
+        .join('');
+
+      container.innerHTML = `
+        <div class="w-full max-w-7xl mx-auto px-4 md:px-8 py-6 space-y-6">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Inventario de Reactivos (Estado Sólido / Puro)</h2>
+            <p class="text-sm text-neutral-400 mt-1">Control de frascos en bodega con descuento automático de masa al preparar stocks.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Formulario Nuevo Reactivo -->
+            <div class="lg:col-span-1 bg-neutral-900 p-5 rounded-xl border border-neutral-800 h-fit space-y-3">
+              <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider">Nuevo Reactivo</h3>
+
+              <select id="raw-preset" class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-neutral-300 outline-none focus:border-amber-500">
+                <option value="">Pre-cargar desde catálogo...</option>
+                ${catalogOptions}
+              </select>
+
+              <input id="raw-name" type="text" value="${escapeHtml(state.rawForm.name)}" placeholder="Nombre del Reactivo"
+                class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white outline-none focus:border-amber-500" />
+
+              <input id="raw-mm" type="number" step="any" value="${escapeHtml(state.rawForm.molarMass)}" placeholder="Masa Molar (g/mol)"
+                class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white outline-none focus:border-amber-500" />
+
+              <div class="flex gap-2">
+                <input id="raw-mass" type="number" step="any" value="${escapeHtml(state.rawForm.initialMass)}" placeholder="Cantidad Envase"
+                  class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white outline-none focus:border-amber-500" />
+                <select id="raw-unit" class="p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white outline-none focus:border-amber-500">
+                  ${['g', 'mg', 'mL'].map((u) => `<option value="${u}" ${state.rawForm.unit === u ? 'selected' : ''}>${u}</option>`).join('')}
+                </select>
+              </div>
+
+              <button id="btn-add-raw" class="w-full mt-2 bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold py-2.5 rounded-lg text-sm transition">
+                Registrar Frasco
+              </button>
+            </div>
+
+            <!-- Bodega de Reactivos -->
+            <div class="lg:col-span-3 bg-neutral-900 rounded-xl border border-neutral-800 flex flex-col">
+              <div class="p-4 border-b border-neutral-800 flex justify-between items-center">
+                <h3 class="text-sm font-bold text-neutral-300">Bodega de Reactivos (${state.rawInventory.length})</h3>
+              </div>
+              <div class="p-4 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
+                ${
+                  state.rawInventory.length === 0
+                    ? '<p class="text-neutral-500 text-sm col-span-full py-6 text-center italic">No hay reactivos puros registrados.</p>'
+                    : state.rawInventory
+                        .map((item) => {
+                          const ratio = item.initialMass > 0 ? item.remainingMass / item.initialMass : 0;
+                          const pct = Math.max(4, Math.min(100, ratio * 100));
+                          const barColor = ratio > 0.3 ? 'bg-amber-500' : 'bg-red-500';
+                          return `
+                            <div class="bg-neutral-950 p-4 rounded-xl border border-neutral-800 relative shadow-sm">
+                              <button data-del-raw="${item.id}" class="del-raw-btn absolute top-2.5 right-2.5 text-neutral-500 hover:text-red-400 p-1.5 rounded-lg transition" title="Eliminar reactivo">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                              </button>
+                              <h4 class="font-bold text-white text-sm pr-8 truncate">${escapeHtml(item.name)}</h4>
+                              <p class="text-[11px] text-neutral-400 mt-0.5 font-mono">PM: ${item.molarMass || '—'} g/mol</p>
+                              <div class="mt-3">
+                                <div class="flex justify-between text-[11px] text-neutral-400 mb-1">
+                                  <span>Disponible</span>
+                                  <span class="font-mono font-bold text-neutral-200">${Number(item.remainingMass).toFixed(3)} / ${item.initialMass} ${escapeHtml(item.unit)}</span>
+                                </div>
+                                <div class="w-full bg-neutral-800 rounded-full h-2">
+                                  <div class="h-2 rounded-full ${barColor} transition-all" style="width:${pct}%"></div>
+                                </div>
+                              </div>
+                            </div>
+                          `;
+                        })
+                        .join('')
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('raw-preset').onchange = (e) => {
+        const found = Object.values(REAGENT_CATALOG).flat().find((x) => x.name === e.target.value);
+        if (found) {
+          state.rawForm.name = found.name;
+          state.rawForm.molarMass = String(found.molarMass);
+          document.getElementById('raw-name').value = found.name;
+          document.getElementById('raw-mm').value = found.molarMass;
+        }
+      };
+      document.getElementById('raw-name').oninput = (e) => (state.rawForm.name = e.target.value);
+      document.getElementById('raw-mm').oninput = (e) => (state.rawForm.molarMass = e.target.value);
+      document.getElementById('raw-mass').oninput = (e) => (state.rawForm.initialMass = e.target.value);
+      document.getElementById('raw-unit').onchange = (e) => (state.rawForm.unit = e.target.value);
+
+      document.getElementById('btn-add-raw').onclick = () => {
+        const mass = parseFloat(state.rawForm.initialMass);
+        if (!state.rawForm.name.trim() || !(mass > 0)) {
+          showToast('Ingresa el nombre del reactivo y una cantidad válida.', 'error');
+          return;
+        }
+        state.rawInventory.push({
+          id: generateId(),
+          name: state.rawForm.name.trim(),
+          molarMass: state.rawForm.molarMass ? parseFloat(state.rawForm.molarMass) : '',
+          initialMass: mass,
+          remainingMass: mass,
+          unit: state.rawForm.unit,
+        });
+        state.rawForm = { name: '', molarMass: '', initialMass: '', unit: 'g' };
+        saveState();
+        showToast('Reactivo agregado a bodega.');
+        renderRawInventory(container);
+      };
+
+      container.querySelectorAll('.del-raw-btn').forEach((btn) => {
+        btn.onclick = () => {
+          state.rawInventory = state.rawInventory.filter((r) => r.id !== btn.dataset.delRaw);
+          saveState();
+          renderRawInventory(container);
+        };
+      });
+    }
+
+    /* ----- MÓDULO 3: SOLUCIONES STOCK PREPARADAS ----- */
+    function renderStockInventory(container) {
+      const bodegaOpts = state.rawInventory.length
+        ? `<optgroup label="Tus Reactivos en Bodega">${state.rawInventory
+            .map((r) => `<option value="raw::${escapeHtml(r.name)}">${escapeHtml(r.name)} (${Number(r.remainingMass).toFixed(2)} ${escapeHtml(r.unit)})</option>`)
+            .join('')}</optgroup>`
+        : '';
+
+      const catOpts = Object.entries(REAGENT_CATALOG)
+        .map(
+          ([cat, items]) =>
+            `<optgroup label="${escapeHtml(cat)}">${items
+              .map((it) => `<option value="cat::${escapeHtml(it.name)}">${escapeHtml(it.name)}</option>`)
+              .join('')}</optgroup>`
+        )
+        .join('');
+
+      container.innerHTML = `
+        <div class="w-full max-w-7xl mx-auto px-4 md:px-8 py-6 space-y-6">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Soluciones Stock Preparadas</h2>
+            <p class="text-sm text-neutral-400 mt-1">Cálculo gravimétrico con conversión automática de unidades (g / mg) al descontar de bodega.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Formulario Alta de Stock Primario -->
+            <div class="lg:col-span-1 bg-neutral-900 p-5 rounded-xl border border-neutral-800 h-fit space-y-3">
+              <h3 class="text-xs font-bold text-sky-400 uppercase tracking-wider">Alta de Stock Primario</h3>
+
+              <select id="stk-preset" class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-neutral-300 outline-none focus:border-sky-500">
+                <option value="">Seleccionar de Bodega o Catálogo...</option>
+                ${bodegaOpts}
+                ${catOpts}
+              </select>
+
+              <input id="stk-name" type="text" value="${escapeHtml(state.stockForm.name)}" placeholder="Nombre de Solución"
+                class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white outline-none focus:border-sky-500" />
+
+              <div class="grid grid-cols-2 gap-2">
+                <input id="stk-conc" type="number" step="any" value="${escapeHtml(state.stockForm.concentration)}" placeholder="Conc."
+                  class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white outline-none focus:border-sky-500" />
+                <select id="stk-unit" class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white outline-none focus:border-sky-500">
+                  ${CONCENTRATION_UNITS.map((u) => `<option value="${u}" ${state.stockForm.unit === u ? 'selected' : ''}>${u}</option>`).join('')}
+                </select>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <input id="stk-mm" type="number" step="any" value="${escapeHtml(state.stockForm.molarMass)}" placeholder="PM (g/mol)"
+                  class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white outline-none focus:border-sky-500" />
+                <input id="stk-vol" type="number" step="any" value="${escapeHtml(state.stockForm.volume)}" placeholder="Vol. (mL)"
+                  class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white outline-none focus:border-sky-500" />
+              </div>
+
+              <div id="stk-eq-wrap" class="${state.stockForm.unit === 'N' ? '' : 'hidden'}">
+                <label class="block text-[11px] text-neutral-400 mb-1">Equivalentes (eq/mol para Normalidad)</label>
+                <input id="stk-eq" type="number" step="any" min="1" value="${escapeHtml(state.stockForm.equivalence)}" placeholder="Ej. 1, 2..."
+                  class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white outline-none focus:border-sky-500" />
+              </div>
+
+              <label class="flex items-center gap-2 text-xs text-indigo-300 p-2.5 bg-indigo-950/30 rounded-lg border border-indigo-900/50 cursor-pointer hover:bg-indigo-950/50 transition">
+                <input id="stk-std" type="checkbox" ${state.stockForm.isStandard ? 'checked' : ''} class="accent-indigo-500 w-4 h-4" />
+                Es Estándar de Calibración
+              </label>
+
+              <div class="p-4 bg-sky-950/30 border border-sky-800/40 rounded-xl space-y-1">
+                <p class="text-[11px] text-sky-400 uppercase font-bold">Masa a pesar:</p>
+                <p id="stk-mass-g" class="text-2xl font-black text-white font-mono">0.00000 g</p>
+                <p id="stk-mass-mg" class="text-xs text-sky-300 font-mono">0.00 mg</p>
+                <p class="text-[10px] text-neutral-400 pt-1 italic">*Convierte y descuenta automáticamente si existe frasco en g o mg.</p>
+                <button id="btn-add-stock" class="w-full mt-3 bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-neutral-950 font-bold py-2.5 rounded-lg text-sm transition">
+                  Registrar Solución
+                </button>
+              </div>
+            </div>
+
+            <!-- Lista de Soluciones Preparadas -->
+            <div class="lg:col-span-3 bg-neutral-900 rounded-xl border border-neutral-800 flex flex-col">
+              <div class="p-4 border-b border-neutral-800">
+                <h3 class="text-sm font-bold text-neutral-300">Soluciones Preparadas (${state.inventory.length})</h3>
+              </div>
+              <div class="p-4 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
+                ${
+                  state.inventory.length === 0
+                    ? '<p class="text-neutral-500 text-sm col-span-full py-6 text-center italic">No hay soluciones stock preparadas.</p>'
+                    : state.inventory
+                        .map(
+                          (sol) => `
+                          <div class="bg-neutral-950 p-4 rounded-xl border border-neutral-800 flex justify-between items-start relative overflow-hidden shadow-sm">
+                            ${sol.isStandard ? '<div class="absolute top-0 right-0 bg-indigo-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-bl-lg">ESTÁNDAR</div>' : ''}
+                            <div class="pr-2 min-w-0">
+                              <span class="font-mono text-sky-400 text-xs">${escapeHtml(sol.batchId)}</span>
+                              <h4 class="font-bold text-white text-sm mt-1 truncate" title="${escapeHtml(sol.name)}">${escapeHtml(sol.name)}</h4>
+                              <p class="font-mono text-xs text-neutral-300 mt-0.5">${escapeHtml(sol.concentration)} ${escapeHtml(sol.unit)}</p>
+                              <p class="text-[11px] text-neutral-500 mt-2">Quedan: <span class="text-neutral-300 font-mono">${Number(sol.remainingVolume).toFixed(2)}</span> / ${sol.volume} mL</p>
+                              <p class="text-[10px] text-neutral-500">Vence: ${escapeHtml(sol.expiryDate)}</p>
+                            </div>
+                            <button data-del-sol="${sol.id}" class="del-sol-btn text-neutral-500 hover:text-red-400 p-1.5 mt-4 rounded-lg transition" title="Eliminar solución">
+                              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            </button>
+                          </div>
+                        `
+                        )
+                        .join('')
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const updateMassDisplay = () => {
+        const g = calcMassToWeighGrams(state.stockForm);
+        document.getElementById('stk-mass-g').textContent = g !== null ? `${g.toFixed(5)} g` : '0.00000 g';
+        document.getElementById('stk-mass-mg').textContent = g !== null ? `${(g * 1000).toFixed(2)} mg` : '0.00 mg';
+        document.getElementById('btn-add-stock').disabled = g === null;
+        document.getElementById('stk-eq-wrap').classList.toggle('hidden', state.stockForm.unit !== 'N');
+      };
+
+      updateMassDisplay();
+
+      document.getElementById('stk-preset').onchange = (e) => {
+        const val = e.target.value;
+        if (!val) return;
+        const [source, name] = val.split('::');
+        if (source === 'raw') {
+          const r = state.rawInventory.find((x) => x.name === name);
+          if (r) {
+            state.stockForm.name = r.name;
+            state.stockForm.molarMass = String(r.molarMass || '');
+            state.stockForm.equivalence = '1';
+          }
+        } else {
+          const c = Object.values(REAGENT_CATALOG).flat().find((x) => x.name === name);
+          if (c) {
+            state.stockForm.name = c.name;
+            state.stockForm.molarMass = String(c.molarMass);
+            state.stockForm.equivalence = String(c.eq || 1);
+          }
+        }
+        document.getElementById('stk-name').value = state.stockForm.name;
+        document.getElementById('stk-mm').value = state.stockForm.molarMass;
+        document.getElementById('stk-eq').value = state.stockForm.equivalence;
+        updateMassDisplay();
+      };
+
+      document.getElementById('stk-name').oninput = (e) => (state.stockForm.name = e.target.value);
+      document.getElementById('stk-conc').oninput = (e) => { state.stockForm.concentration = e.target.value; updateMassDisplay(); };
+      document.getElementById('stk-unit').onchange = (e) => { state.stockForm.unit = e.target.value; updateMassDisplay(); };
+      document.getElementById('stk-mm').oninput = (e) => { state.stockForm.molarMass = e.target.value; updateMassDisplay(); };
+      document.getElementById('stk-vol').oninput = (e) => { state.stockForm.volume = e.target.value; updateMassDisplay(); };
+      document.getElementById('stk-eq').oninput = (e) => { state.stockForm.equivalence = e.target.value; updateMassDisplay(); };
+      document.getElementById('stk-std').onchange = (e) => (state.stockForm.isStandard = e.target.checked);
+
+      document.getElementById('btn-add-stock').onclick = () => {
+        const massG = calcMassToWeighGrams(state.stockForm);
+        if (!state.stockForm.name.trim() || massG === null) {
+          showToast('Completa nombre, concentración y volumen válidos.', 'error');
+          return;
+        }
+
+        // CORRECCIÓN ANALÍTICA: conversión de unidades al descontar bodega
+        let toastMsg = 'Lote registrado (sin frasco coincidente en bodega).';
+        let toastType = 'success';
+
+        const matchedRaw = state.rawInventory.find(
+          (r) => r.name.trim().toLowerCase() === state.stockForm.name.trim().toLowerCase()
+        );
+
+        if (matchedRaw) {
+          if (matchedRaw.unit === 'g') {
+            if (matchedRaw.remainingMass < massG) {
+              showToast(`Rechazado: solo quedan ${matchedRaw.remainingMass.toFixed(4)} g de ${matchedRaw.name} en bodega.`, 'error');
+              return;
+            }
+            matchedRaw.remainingMass = Math.max(0, matchedRaw.remainingMass - massG);
+            toastMsg = `Lote guardado. Se descontaron ${massG.toFixed(4)} g de ${matchedRaw.name}.`;
+          } else if (matchedRaw.unit === 'mg') {
+            const massMg = massG * 1000;
+            if (matchedRaw.remainingMass < massMg) {
+              showToast(`Rechazado: solo quedan ${matchedRaw.remainingMass.toFixed(2)} mg de ${matchedRaw.name} en bodega.`, 'error');
+              return;
+            }
+            matchedRaw.remainingMass = Math.max(0, matchedRaw.remainingMass - massMg);
+            toastMsg = `Lote guardado. Se descontaron ${massMg.toFixed(2)} mg de ${matchedRaw.name}.`;
+          } else if (matchedRaw.unit === 'mL') {
+            toastMsg = `Lote guardado. No se descontó automáticamente de bodega porque "${matchedRaw.name}" está registrado como líquido en mL.`;
+            toastType = 'warning';
+          }
+        }
+
+        const exp = new Date();
+        exp.setDate(exp.getDate() + 30);
+
+        state.inventory.push({
+          id: generateId(),
+          batchId: generateBatchId(),
+          type: 'primary',
+          parentId: null,
+          name: state.stockForm.name.trim(),
+          molarMass: state.stockForm.molarMass,
+          eq: state.stockForm.equivalence || '1',
+          concentration: state.stockForm.concentration,
+          unit: state.stockForm.unit,
+          volume: parseFloat(state.stockForm.volume),
+          remainingVolume: parseFloat(state.stockForm.volume),
+          isStandard: state.stockForm.isStandard,
+          date: new Date().toLocaleDateString(),
+          expiryDate: exp.toLocaleDateString(),
+          author: 'Analista',
+        });
+
+        state.stockForm = { name: '', molarMass: '', equivalence: '1', concentration: '', unit: 'M', volume: '', isStandard: false };
+        saveState();
+        showToast(toastMsg, toastType);
+        renderStockInventory(container);
+      };
+
+      container.querySelectorAll('.del-sol-btn').forEach((btn) => {
+        btn.onclick = () => {
+          state.inventory = state.inventory.filter((s) => s.id !== btn.dataset.delSol);
+          saveState();
+          renderStockInventory(container);
+        };
+      });
+    }
+
+    /* ----- MÓDULO 4: CALCULADORA DE DILUCIONES ----- */
+    function renderDilutionCalculator(container) {
+      const d = state.dilForm;
+      const availableStocks = state.inventory.filter((s) => s.remainingVolume > 0);
+      const isManual = d.selectedStockId === 'manual';
+
+      container.innerHTML = `
+        <div class="w-full max-w-4xl mx-auto px-4 md:px-8 py-6 space-y-6">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Planificador de Alícuotas (C₁V₁ = C₂V₂)</h2>
+            <p class="text-sm text-neutral-400 mt-1">Calcula diluciones trazables desde stock o en modo manual con soporte multiunidad.</p>
+          </div>
+
+          <div class="bg-neutral-900 p-6 md:p-8 rounded-xl border border-neutral-800 shadow-xl space-y-5">
+            <!-- Stock Origen -->
+            <div>
+              <label class="text-xs text-neutral-400 uppercase font-bold tracking-wider">Stock Origen (C₁)</label>
+              <select id="dil-stock" class="w-full mt-1.5 p-3 bg-neutral-950 border border-neutral-700 rounded-lg text-sm text-neutral-200 outline-none focus:border-indigo-500">
+                <option value="manual" ${isManual ? 'selected' : ''}>- Manual (No trazable) -</option>
+                ${availableStocks
+                  .map(
+                    (s) =>
+                      `<option value="${s.id}" ${d.selectedStockId === s.id ? 'selected' : ''}>[${escapeHtml(s.batchId)}] ${escapeHtml(s.name)} — ${escapeHtml(s.concentration)} ${escapeHtml(s.unit)} (${Number(s.remainingVolume).toFixed(2)} mL disp.)</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
+
+            <!-- Campos dinámicos para Modo Manual -->
+            <div id="dil-manual-fields" class="${isManual ? '' : 'hidden'} p-4 rounded-xl bg-neutral-950/70 border border-neutral-800 space-y-3">
+              <p class="text-[11px] font-bold uppercase text-sky-400 tracking-wider">Parámetros de Origen (Modo Manual)</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="dil-c1" type="number" step="any" value="${escapeHtml(d.c1)}" placeholder="Concentración C₁"
+                  class="p-2.5 bg-neutral-900 border border-neutral-700 rounded-lg text-sm text-white outline-none focus:border-sky-500" />
+                <select id="dil-u1" class="p-2.5 bg-neutral-900 border border-neutral-700 rounded-lg text-sm text-sky-400 font-semibold outline-none focus:border-sky-500">
+                  ${CONCENTRATION_UNITS.map((u) => `<option value="${u}" ${d.unit1 === u ? 'selected' : ''}>${u}</option>`).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="dil-mm" type="number" step="any" value="${escapeHtml(d.molarMass)}" placeholder="Masa Molar g/mol (solo si cruza M ↔ ppm)"
+                  class="p-2.5 bg-neutral-900 border border-neutral-700 rounded-lg text-sm text-white outline-none focus:border-sky-500" />
+                <input id="dil-eq" type="number" step="any" min="1" value="${escapeHtml(d.eq)}" placeholder="Equivalentes eq (solo para N)"
+                  class="p-2.5 bg-neutral-900 border border-neutral-700 rounded-lg text-sm text-white outline-none focus:border-sky-500" />
+              </div>
+            </div>
+
+            <div class="flex justify-center">
+              <div class="bg-indigo-950 border border-indigo-800/70 text-indigo-300 px-3 py-1 rounded-full text-xs font-bold">↓ Diluir a ↓</div>
+            </div>
+
+            <!-- Dilución Objetivo -->
+            <div class="space-y-3">
+              <label class="text-xs text-indigo-300 uppercase font-bold tracking-wider">Dilución Objetivo (C₂ y V₂)</label>
+              <div class="grid grid-cols-2 gap-3">
+                <input id="dil-c2" type="number" step="any" value="${escapeHtml(d.c2)}" placeholder="Concentración C₂"
+                  class="p-3 bg-neutral-950 border border-neutral-800 rounded-lg font-bold text-white outline-none focus:border-indigo-500" />
+                <select id="dil-u2" class="p-3 bg-neutral-950 border border-neutral-800 rounded-lg font-bold text-indigo-400 outline-none focus:border-indigo-500">
+                  ${CONCENTRATION_UNITS.map((u) => `<option value="${u}" ${d.unit2 === u ? 'selected' : ''}>${u}</option>`).join('')}
+                </select>
+              </div>
+
+              <input id="dil-v2" type="number" step="any" value="${escapeHtml(d.v2)}" placeholder="Volumen del Matraz Final V₂ (mL)"
+                class="w-full p-3 bg-neutral-950 border border-neutral-800 rounded-lg text-white outline-none focus:border-indigo-500" />
+
+              <label class="flex items-center gap-2.5 text-sm text-indigo-300 p-3.5 bg-indigo-950/30 rounded-lg border border-indigo-900/50 cursor-pointer hover:bg-indigo-950/50 transition">
+                <input id="dil-std" type="checkbox" ${d.isStandard ? 'checked' : ''} class="accent-indigo-500 w-4 h-4" />
+                Registrar como Estándar de Calibración
+              </label>
+            </div>
+
+            <!-- Resultado dinámico -->
+            <div id="dil-result-area"></div>
+          </div>
+        </div>
+      `;
+
+      const updateDilResult = () => {
+        const res = calcDilution();
+        const area = document.getElementById('dil-result-area');
+        if (!res) {
+          area.innerHTML = '';
+          return;
+        }
+        if (res.error) {
+          area.innerHTML = `
+            <div class="p-4 bg-red-950/40 border border-red-800/80 rounded-xl text-red-300 text-sm text-center font-medium">
+              ⚠️ ${escapeHtml(res.error)}
+            </div>
+          `;
+          return;
+        }
+        area.innerHTML = `
+          <div class="bg-indigo-600 rounded-xl p-6 text-center shadow-lg space-y-2">
+            <p class="text-xs text-indigo-200 uppercase font-bold tracking-widest">Extraer Alícuota (V₁)</p>
+            <p class="text-4xl md:text-5xl font-black text-white font-mono">
+              ${res.v1_mL} <span class="text-xl font-bold text-indigo-200">mL</span>
+            </p>
+            <p class="text-sm font-mono text-indigo-100">Equivalente a <strong>${res.v1_uL} µL</strong></p>
+            <button id="btn-register-dil" class="mt-4 w-full bg-white hover:bg-neutral-100 text-indigo-950 font-bold py-3 rounded-lg transition shadow">
+              ✓ Registrar Dilución en Inventario
+            </button>
+          </div>
+        `;
+
+        document.getElementById('btn-register-dil').onclick = () => {
+          const parent = state.dilForm.selectedStockId === 'manual'
+            ? null
+            : state.inventory.find((s) => s.id === state.dilForm.selectedStockId);
+
+          const exp = new Date();
+          exp.setDate(exp.getDate() + 7);
+
+          const newSol = {
+            id: generateId(),
+            batchId: generateBatchId(),
+            type: 'dilution',
+            parentId: parent ? parent.id : null,
+            name: parent ? `${parent.name} (Dil)` : 'Sol. Manual',
+            molarMass: parent ? parent.molarMass : (state.dilForm.molarMass || null),
+            eq: parent ? (parent.eq || '1') : (state.dilForm.eq || '1'),
+            concentration: state.dilForm.c2,
+            unit: state.dilForm.unit2,
+            volume: parseFloat(state.dilForm.v2),
+            remainingVolume: parseFloat(state.dilForm.v2),
+            isStandard: state.dilForm.isStandard,
+            date: new Date().toLocaleDateString(),
+            expiryDate: exp.toLocaleDateString(),
+            author: 'Analista',
+            dilutionData: { v1_mL: res.v1_mL, v1_uL: res.v1_uL },
+          };
+
+          if (parent) {
+            parent.remainingVolume = Math.max(0, parent.remainingVolume - res.v1_num);
+          }
+          state.inventory.unshift(newSol);
+          saveState();
+          showToast(`Dilución registrada (${newSol.batchId}).`);
+          renderDilutionCalculator(container);
+        };
+      };
+
+      updateDilResult();
+
+      document.getElementById('dil-stock').onchange = (e) => {
+        state.dilForm.selectedStockId = e.target.value;
+        document.getElementById('dil-manual-fields').classList.toggle('hidden', e.target.value !== 'manual');
+        updateDilResult();
+      };
+      document.getElementById('dil-c1').oninput = (e) => { state.dilForm.c1 = e.target.value; updateDilResult(); };
+      document.getElementById('dil-u1').onchange = (e) => { state.dilForm.unit1 = e.target.value; updateDilResult(); };
+      document.getElementById('dil-mm').oninput = (e) => { state.dilForm.molarMass = e.target.value; updateDilResult(); };
+      document.getElementById('dil-eq').oninput = (e) => { state.dilForm.eq = e.target.value; updateDilResult(); };
+      document.getElementById('dil-c2').oninput = (e) => { state.dilForm.c2 = e.target.value; updateDilResult(); };
+      document.getElementById('dil-u2').onchange = (e) => { state.dilForm.unit2 = e.target.value; updateDilResult(); };
+      document.getElementById('dil-v2').oninput = (e) => { state.dilForm.v2 = e.target.value; updateDilResult(); };
+      document.getElementById('dil-std').onchange = (e) => (state.dilForm.isStandard = e.target.checked);
+    }
+
+    /* ----- MÓDULO 5: PLANIFICACIÓN (ÁRBOL DE DILUCIONES) ----- */
+    function ensurePlanNodePositions(rootId) {
+      if (!rootId) return;
+      let yCursor = 50;
+      const layout = (nodeId, depth) => {
+        if (!state.planPositions[nodeId]) {
+          state.planPositions[nodeId] = { x: depth * 380 + 40, y: yCursor };
+        }
+        yCursor += 145;
+        state.inventory
+          .filter((s) => s.parentId === nodeId)
+          .sort((a, b) => (parseFloat(b.concentration) || 0) - (parseFloat(a.concentration) || 0))
+          .forEach((child) => layout(child.id, depth + 1));
+      };
+      layout(rootId, 0);
+    }
+
+    function getPlanTreeNodes(rootId) {
+      if (!rootId) return [];
+      const list = [];
+      const visit = (id) => {
+        const node = state.inventory.find((s) => s.id === id);
+        if (node) {
+          list.push(node);
+          state.inventory.filter((s) => s.parentId === id).forEach((c) => visit(c.id));
+        }
+      };
+      visit(rootId);
+      return list;
+    }
+
+    function renderDilutionPlans(container) {
+      const activePlan = state.plans.find((p) => p.id === state.selectedPlanId) || null;
+      const primaryStocks = state.inventory.filter((s) => s.type === 'primary');
+
+      if (activePlan?.rootId) {
+        ensurePlanNodePositions(activePlan.rootId);
+      }
+
+      container.innerHTML = `
+        <div class="w-full h-full flex flex-col px-4 md:px-8 py-6 print:p-0">
+          <!-- Encabezado -->
+          <div class="no-print flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div>
+              <h2 class="text-2xl font-bold text-white">Planes de Dilución</h2>
+              <div class="flex flex-wrap items-center gap-2 mt-2">
+                <select id="plan-select" class="p-2 bg-neutral-900 border border-neutral-700 rounded-lg text-sm text-white outline-none focus:border-sky-500">
+                  <option value="" ${!activePlan ? 'selected' : ''}>Selecciona un Plan...</option>
+                  ${state.plans.map((p) => `<option value="${p.id}" ${p.id === state.selectedPlanId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+                </select>
+                <button id="btn-new-plan" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 px-3 py-2 rounded-lg text-sm font-bold border border-neutral-700 transition">
+                  + Nuevo Plan
+                </button>
+                ${activePlan ? '<button id="btn-del-plan" class="text-neutral-400 hover:text-red-400 p-2 rounded-lg transition" title="Eliminar plan">🗑️</button>' : ''}
+              </div>
+            </div>
+            <button id="btn-print-plan" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2 rounded-lg text-sm transition">
+              🖨️ Imprimir PDF
+            </button>
+          </div>
+
+          ${
+            !activePlan
+              ? `<div class="flex-1 flex flex-col items-center justify-center text-neutral-500 border-2 border-dashed border-neutral-800 rounded-xl min-h-[420px]">
+                   <p class="text-sm">Crea o selecciona un plan de dilución para visualizar el árbol seriado.</p>
+                 </div>`
+              : `<div class="bg-neutral-900 rounded-xl border border-neutral-800 flex flex-col flex-1 overflow-hidden print-container">
+                   <!-- Controles del lienzo -->
+                   <div class="no-print p-3 border-b border-neutral-800 bg-neutral-950 flex flex-wrap gap-4 justify-between items-center">
+                     <select id="plan-root-select" class="p-2 bg-neutral-900 border border-neutral-700 rounded-lg text-sm text-white outline-none focus:border-sky-500">
+                       <option value="">Asignar Stock Primario raíz...</option>
+                       ${primaryStocks
+                         .map((s) => `<option value="${s.id}" ${activePlan.rootId === s.id ? 'selected' : ''}>${escapeHtml(s.name)} [${escapeHtml(s.batchId)}]</option>`)
+                         .join('')}
+                     </select>
+                     <div class="flex flex-wrap items-center gap-4 bg-neutral-900 px-3 py-1.5 rounded-lg border border-neutral-800 text-xs">
+                       <div class="flex items-center gap-1.5">
+                         <span class="text-neutral-400 font-bold uppercase">Zoom:</span>
+                         <button id="plan-zoom-out" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 rounded text-white">−</button>
+                         <span id="plan-zoom-val" class="font-mono w-10 text-center text-white">${Math.round(state.planZoom * 100)}%</span>
+                         <button id="plan-zoom-in" class="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 rounded text-white">+</button>
+                       </div>
+                       <div class="flex items-center gap-2 border-l border-neutral-700 pl-3">
+                         <span class="text-neutral-400 font-bold uppercase">Cajas:</span>
+                         <input id="plan-box-scale" type="range" min="0.5" max="1.5" step="0.1" value="${state.planBoxScale}" class="w-24 accent-sky-500 cursor-pointer" />
+                       </div>
+                     </div>
+                   </div>
+
+                   <!-- Lienzo interactivo -->
+                   <div id="plan-canvas" class="flex-1 relative overflow-hidden bg-neutral-950 cursor-grab select-none min-h-[540px] print:bg-white print:overflow-visible">
+                     <div id="plan-viewport" class="absolute top-0 left-0 w-full h-full print-reset-transform" style="transform-origin: top left;"></div>
+                   </div>
+                 </div>`
+          }
+        </div>
+      `;
+
+      document.getElementById('plan-select').onchange = (e) => {
+        state.selectedPlanId = e.target.value;
+        state.planPan = { x: 0, y: 0 };
+        state.planZoom = 1;
+        renderDilutionPlans(container);
+      };
+
+      document.getElementById('btn-new-plan').onclick = () => {
+        openPromptModal({
+          title: 'Nuevo Plan de Dilución',
+          fields: [{ label: 'Nombre del plan', placeholder: 'Ej. Curva SMZ 0.1 - 50 ppm' }],
+          submitLabel: 'Crear Plan',
+          onSubmit: ([name]) => {
+            const plan = { id: generateId(), name, rootId: '' };
+            state.plans.push(plan);
+            state.selectedPlanId = plan.id;
+            saveState();
+            renderDilutionPlans(container);
+          },
+        });
+      };
+
+      const delBtn = document.getElementById('btn-del-plan');
+      if (delBtn) {
+        delBtn.onclick = () => {
+          openConfirmModal({
+            title: 'Eliminar Plan',
+            message: `¿Deseas eliminar el plan "${activePlan.name}"? (Tus soluciones en inventario no se borrarán).`,
+            confirmLabel: 'Eliminar',
+            danger: true,
+            onConfirm: () => {
+              state.plans = state.plans.filter((p) => p.id !== state.selectedPlanId);
+              state.selectedPlanId = state.plans[0]?.id || '';
+              saveState();
+              renderDilutionPlans(container);
+            },
+          });
+        };
+      }
+
+      document.getElementById('btn-print-plan').onclick = () => window.print();
+
+      if (!activePlan) return;
+
+      document.getElementById('plan-root-select').onchange = (e) => {
+        activePlan.rootId = e.target.value;
+        ensurePlanNodePositions(activePlan.rootId);
+        saveState();
+        drawPlanCanvas(activePlan);
+      };
+
+      document.getElementById('plan-zoom-out').onclick = () => {
+        state.planZoom = Math.max(0.3, +(state.planZoom - 0.1).toFixed(2));
+        document.getElementById('plan-zoom-val').textContent = `${Math.round(state.planZoom * 100)}%`;
+        drawPlanCanvas(activePlan);
+      };
+
+      document.getElementById('plan-zoom-in').onclick = () => {
+        state.planZoom = Math.min(2.5, +(state.planZoom + 0.1).toFixed(2));
+        document.getElementById('plan-zoom-val').textContent = `${Math.round(state.planZoom * 100)}%`;
+        drawPlanCanvas(activePlan);
+      };
+
+      document.getElementById('plan-box-scale').oninput = (e) => {
+        state.planBoxScale = parseFloat(e.target.value);
+        drawPlanCanvas(activePlan);
+      };
+
+      drawPlanCanvas(activePlan);
+      bindPlanCanvasInteractions(activePlan);
+    }
+
+    function drawPlanCanvas(activePlan) {
+      const viewport = document.getElementById('plan-viewport');
+      if (!viewport) return;
+      viewport.style.transform = `translate(${state.planPan.x}px, ${state.planPan.y}px) scale(${state.planZoom})`;
+
+      const nodes = getPlanTreeNodes(activePlan.rootId);
+      if (!activePlan.rootId || nodes.length === 0) {
+        viewport.innerHTML = `<div class="p-12 text-center text-neutral-500 text-sm">Asigna un Stock Primario con diluciones derivadas para visualizar el árbol.</div>`;
+        return;
+      }
+
+      const scale = state.planBoxScale;
+      const boxW = 220 * scale;
+      const boxH = 104 * scale;
+
+      const pathsHtml = nodes
+        .filter((n) => n.parentId && state.planPositions[n.id] && state.planPositions[n.parentId])
+        .map((n) => {
+          const p = state.planPositions[n.parentId];
+          const c = state.planPositions[n.id];
+          const x1 = p.x + boxW;
+          const y1 = p.y + boxH / 2;
+          const x2 = c.x;
+          const y2 = c.y + boxH / 2;
+          return `<path d="M ${x1} ${y1} C ${x1 + 80} ${y1}, ${x2 - 80} ${y2}, ${x2} ${y2}" stroke="#64748b" stroke-width="${2 / state.planZoom}" fill="none" class="print:stroke-black" />`;
+        })
+        .join('');
+
+      const labelsHtml = nodes
+        .filter((n) => n.parentId && state.planPositions[n.id] && state.planPositions[n.parentId])
+        .map((n) => {
+          const p = state.planPositions[n.parentId];
+          const c = state.planPositions[n.id];
+          const midX = (p.x + boxW + c.x) / 2;
+          const midY = (p.y + boxH / 2 + c.y + boxH / 2) / 2;
+          return `
+            <div class="absolute pointer-events-none -translate-x-1/2 -translate-y-1/2 bg-neutral-900 border border-neutral-600 rounded px-2 py-1 text-[10px] whitespace-nowrap shadow print:bg-white print:border-black print:text-black" style="left:${midX}px; top:${midY}px;">
+              <div class="font-bold text-sky-400 print:text-black">Pipetear ${escapeHtml(n.dilutionData?.v1_mL || '—')} mL</div>
+              <div class="text-neutral-400 border-t border-neutral-700 mt-0.5 pt-0.5 print:text-black print:border-neutral-400">Aforar a ${n.volume} mL</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      const cardsHtml = nodes
+        .filter((n) => state.planPositions[n.id])
+        .map((n) => {
+          const pos = state.planPositions[n.id];
+          const isPrimary = n.type === 'primary';
+          return `
+            <div data-plan-node="${n.id}" class="plan-node absolute cursor-move select-none z-10 border-2 p-3 rounded-xl shadow-lg ${
+              isPrimary
+                ? 'bg-indigo-950 border-indigo-500 print:bg-neutral-100 print:border-black'
+                : 'bg-sky-950 border-sky-500 print:bg-white print:border-neutral-600'
+            }" style="left:${pos.x}px; top:${pos.y}px; width:220px; transform:scale(${scale}); transform-origin:top left;">
+              <div class="flex justify-between items-center text-[10px] text-neutral-400 print:text-black">
+                <span class="uppercase font-bold">${isPrimary ? 'Madre' : 'Derivado'}</span>
+                <span class="font-mono">${escapeHtml(n.batchId)}</span>
+              </div>
+              <h4 class="font-bold text-white text-sm truncate mt-1 print:text-black">${escapeHtml(n.name)}</h4>
+              <p class="font-mono text-lg font-black text-white mt-0.5 print:text-black">${escapeHtml(n.concentration)} <span class="text-xs font-normal text-neutral-300 print:text-black">${escapeHtml(n.unit)}</span></p>
+              <p class="text-[10px] text-neutral-400 mt-1.5 print:text-black">Volumen: ${n.volume} mL</p>
+            </div>
+          `;
+        })
+        .join('');
+
+      viewport.innerHTML = `
+        <svg class="absolute top-0 left-0 w-[4000px] h-[4000px] pointer-events-none overflow-visible">${pathsHtml}</svg>
+        ${labelsHtml}
+        ${cardsHtml}
+      `;
+    }
+
+    function bindPlanCanvasInteractions(activePlan) {
+      const canvas = document.getElementById('plan-canvas');
+      if (!canvas) return;
+      let isPanning = false;
+      let dragNode = null;
+      let panStart = { x: 0, y: 0 };
+
+      canvas.onmousedown = (e) => {
+        const nodeEl = e.target.closest('.plan-node');
+        if (nodeEl) {
+          const id = nodeEl.dataset.planNode;
+          dragNode = {
+            id,
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: state.planPositions[id].x,
+            origY: state.planPositions[id].y,
+          };
+        } else {
+          isPanning = true;
+          canvas.classList.replace('cursor-grab', 'cursor-grabbing');
+          panStart = { x: e.clientX - state.planPan.x, y: e.clientY - state.planPan.y };
+        }
+      };
+
+      canvas.onmousemove = (e) => {
+        if (dragNode) {
+          state.planPositions[dragNode.id] = {
+            x: dragNode.origX + (e.clientX - dragNode.startX) / state.planZoom,
+            y: dragNode.origY + (e.clientY - dragNode.startY) / state.planZoom,
+          };
+          drawPlanCanvas(activePlan);
+        } else if (isPanning) {
+          state.planPan = { x: e.clientX - panStart.x, y: e.clientY - panStart.y };
+          const vp = document.getElementById('plan-viewport');
+          if (vp) vp.style.transform = `translate(${state.planPan.x}px, ${state.planPan.y}px) scale(${state.planZoom})`;
+        }
+      };
+
+      const stopDrag = () => {
+        isPanning = false;
+        dragNode = null;
+        canvas.classList.replace('cursor-grabbing', 'cursor-grab');
+      };
+      canvas.onmouseup = stopDrag;
+      canvas.onmouseleave = stopDrag;
+    }
+
+    /* ----- MÓDULO 6: CURVAS DE CALIBRACIÓN ANALÍTICA (CON FILTRO OBLIGATORIO) ----- */
+    function renderCalibration(container) {
+      const allStandards = state.inventory.filter((s) => s.isStandard);
+      const analytes = [...new Set(allStandards.map((s) => getBaseAnalyteName(s.name)))].sort();
+
+      // Asegurar selección válida de analito
+      if (!analytes.includes(state.calFilterAnalyte)) {
+        state.calFilterAnalyte = analytes[0] || '';
+      }
+
+      const unitsForAnalyte = [
+        ...new Set(
+          allStandards
+            .filter((s) => getBaseAnalyteName(s.name) === state.calFilterAnalyte)
+            .map((s) => s.unit)
+        ),
+      ];
+
+      if (!unitsForAnalyte.includes(state.calFilterUnit)) {
+        state.calFilterUnit = unitsForAnalyte[0] || '';
+      }
+
+      const filteredStandards = allStandards
+        .filter((s) => getBaseAnalyteName(s.name) === state.calFilterAnalyte && s.unit === state.calFilterUnit)
+        .sort((a, b) => parseFloat(a.concentration) - parseFloat(b.concentration));
+
+      container.innerHTML = `
+        <div class="w-full max-w-7xl mx-auto px-4 md:px-8 py-6 space-y-6">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Curvas de Calibración Analítica</h2>
+            <p class="text-sm text-neutral-400 mt-1">Regresión OLS con filtrado por analito y unidad, soporte para 3 réplicas, SD, %RSD, LOD y LOQ.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Panel Izquierdo: Filtros y Entrada de Réplicas -->
+            <div class="lg:col-span-1 bg-neutral-900 p-5 rounded-xl border border-neutral-800 h-fit space-y-4">
+              <div class="space-y-3 pb-4 border-b border-neutral-800">
+                <div>
+                  <label class="text-[10px] font-bold text-sky-400 uppercase block mb-1">1. Grupo / Analito</label>
+                  <select id="cal-filter-analyte" class="w-full p-2 bg-neutral-950 border border-neutral-700 rounded-lg text-sm text-white outline-none focus:border-sky-500">
+                    ${
+                      analytes.length === 0
+                        ? '<option value="">Sin estándares registrados</option>'
+                        : analytes.map((a) => `<option value="${escapeHtml(a)}" ${a === state.calFilterAnalyte ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')
+                    }
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[10px] font-bold text-sky-400 uppercase block mb-1">2. Unidad de Concentración</label>
+                  <select id="cal-filter-unit" class="w-full p-2 bg-neutral-950 border border-neutral-700 rounded-lg text-sm text-white outline-none focus:border-sky-500">
+                    ${
+                      unitsForAnalyte.length === 0
+                        ? '<option value="">—</option>'
+                        : unitsForAnalyte.map((u) => `<option value="${escapeHtml(u)}" ${u === state.calFilterUnit ? 'selected' : ''}>${escapeHtml(u)}</option>`).join('')
+                    }
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[10px] font-bold text-neutral-400 uppercase block mb-1">Nombre de la Señal (Eje Y)</label>
+                  <input id="cal-signal-name" type="text" value="${escapeHtml(state.calSignalName)}" placeholder="Ej. Área (mAU*s)"
+                    class="w-full p-2 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+
+              <h3 class="text-xs font-bold text-indigo-400 uppercase">Réplicas por Estándar</h3>
+              <div class="space-y-3">
+                ${
+                  filteredStandards.length === 0
+                    ? '<p class="text-xs text-neutral-500 italic">Marca soluciones como "Estándar de Calibración" en Soluciones Stock o Calculadora.</p>'
+                    : filteredStandards
+                        .map((std) => {
+                          const reps = state.calSignals[std.id] || ['', '', ''];
+                          return `
+                            <div class="bg-neutral-950 p-3 rounded-lg border border-neutral-800 space-y-2">
+                              <div class="flex justify-between items-center gap-2">
+                                <span class="text-xs font-bold text-white truncate" title="${escapeHtml(std.name)}">${escapeHtml(std.name)}</span>
+                                <span class="text-[11px] font-mono text-sky-400 shrink-0">${escapeHtml(std.concentration)} ${escapeHtml(std.unit)}</span>
+                              </div>
+                              <div class="grid grid-cols-3 gap-1.5">
+                                ${[0, 1, 2]
+                                  .map(
+                                    (idx) => `
+                                    <input data-std-id="${std.id}" data-rep-idx="${idx}" type="number" step="any" placeholder="Rep ${idx + 1}"
+                                      value="${escapeHtml(reps[idx] || '')}"
+                                      class="cal-rep-input w-full p-1.5 bg-neutral-900 border border-neutral-700 rounded text-xs text-white text-center outline-none focus:border-sky-500" />
+                                  `
+                                  )
+                                  .join('')}
+                              </div>
+                            </div>
+                          `;
+                        })
+                        .join('')
+                }
+              </div>
+            </div>
+
+            <!-- Panel Derecho: Métricas, Gráfico y Tabla -->
+            <div class="lg:col-span-3 bg-neutral-900 rounded-xl border border-neutral-800 p-6 flex flex-col">
+              <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+                <div>
+                  <h3 class="text-lg font-bold text-white">Análisis de Linealidad ${state.calFilterAnalyte ? `— ${escapeHtml(state.calFilterAnalyte)} (${escapeHtml(state.calFilterUnit)})` : ''}</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] uppercase text-neutral-500 font-bold">Límites:</span>
+                  <input id="cal-max-x" type="number" step="any" placeholder="Max X" value="${escapeHtml(state.calLimits.maxX)}"
+                    class="w-20 p-1.5 bg-neutral-950 border border-neutral-700 rounded text-xs text-white outline-none focus:border-sky-500" />
+                  <input id="cal-max-y" type="number" step="any" placeholder="Max Y" value="${escapeHtml(state.calLimits.maxY)}"
+                    class="w-24 p-1.5 bg-neutral-950 border border-neutral-700 rounded text-xs text-white outline-none focus:border-sky-500" />
+                </div>
+              </div>
+              <div id="cal-results-panel" class="flex-1 flex flex-col"></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const updateCalPanel = () => {
+        const panel = document.getElementById('cal-results-panel');
+        const reg = calcCalibration(filteredStandards);
+        if (!reg) {
+          panel.innerHTML = `<div class="flex-1 flex items-center justify-center text-neutral-500 text-sm min-h-[340px]">Ingresa al menos 2 valores válidos en los estándares del grupo seleccionado para calcular la regresión.</div>`;
+          return;
+        }
+
+        const maxX = parseFloat(state.calLimits.maxX) || (reg.maxX * 1.08 || 1);
+        const maxY = parseFloat(state.calLimits.maxY) || (reg.maxY * 1.08 || 1);
+        const y0Pct = 100 - (reg.b / maxY) * 100;
+        const yEndPct = 100 - ((reg.m * maxX + reg.b) / maxY) * 100;
+
+        panel.innerHTML = `
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">
+            <div class="bg-indigo-950/30 border border-indigo-900/50 p-3 rounded-lg text-center">
+              <p class="text-[10px] text-indigo-400 uppercase font-bold">Pendiente (m)</p>
+              <p class="text-base font-mono text-white mt-1">${reg.m.toExponential(3)}</p>
+            </div>
+            <div class="bg-indigo-950/30 border border-indigo-900/50 p-3 rounded-lg text-center">
+              <p class="text-[10px] text-indigo-400 uppercase font-bold">Intercepto (b)</p>
+              <p class="text-base font-mono text-white mt-1">${reg.b.toFixed(3)}</p>
+            </div>
+            <div class="border p-3 rounded-lg text-center ${reg.r2 >= 0.99 ? 'bg-emerald-950/30 border-emerald-900/50' : 'bg-red-950/30 border-red-900/50'}">
+              <p class="text-[10px] uppercase font-bold ${reg.r2 >= 0.99 ? 'text-emerald-400' : 'text-red-400'}">Coef. (R²)</p>
+              <p class="text-base font-mono text-white mt-1">${reg.r2.toFixed(5)}</p>
+            </div>
+            <div class="bg-neutral-950 border border-neutral-800 p-3 rounded-lg text-center" title="3.3 × Sy/x / |m|">
+              <p class="text-[10px] text-neutral-400 uppercase font-bold">LOD (${escapeHtml(state.calFilterUnit)})</p>
+              <p class="text-base font-mono text-sky-300 mt-1">${reg.lod.toFixed(4)}</p>
+            </div>
+            <div class="bg-neutral-950 border border-neutral-800 p-3 rounded-lg text-center" title="10 × Sy/x / |m|">
+              <p class="text-[10px] text-neutral-400 uppercase font-bold">LOQ (${escapeHtml(state.calFilterUnit)})</p>
+              <p class="text-base font-mono text-sky-300 mt-1">${reg.loq.toFixed(4)}</p>
+            </div>
+          </div>
+
+          <div class="text-center mb-5">
+            <p class="font-mono text-sm text-neutral-200 bg-neutral-950 py-2 px-4 rounded-lg border border-neutral-800 inline-block">
+              y = ${reg.m.toExponential(4)}x ${reg.b >= 0 ? '+' : '−'} ${Math.abs(reg.b).toFixed(4)}
+              <span class="text-neutral-500 ml-3">Sy/x = ${reg.syx.toFixed(4)}</span>
+            </p>
+          </div>
+
+          <!-- Gráfico SVG -->
+          <div class="relative min-h-[300px] border-l-2 border-b-2 border-neutral-700 ml-12 mr-4 mb-8">
+            <div class="absolute -left-14 top-1/2 -rotate-90 text-[11px] text-neutral-400 font-bold uppercase tracking-wider whitespace-nowrap">${escapeHtml(state.calSignalName)}</div>
+            <div class="absolute -bottom-7 left-1/2 -translate-x-1/2 text-[11px] text-neutral-400 font-bold uppercase tracking-wider">Concentración (${escapeHtml(state.calFilterUnit)})</div>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="w-full h-[300px] overflow-visible">
+              <line x1="0" y1="25" x2="100" y2="25" stroke="#262626" stroke-width="0.3" />
+              <line x1="0" y1="50" x2="100" y2="50" stroke="#262626" stroke-width="0.3" />
+              <line x1="0" y1="75" x2="100" y2="75" stroke="#262626" stroke-width="0.3" />
+              <line x1="0" y1="${y0Pct}" x2="100" y2="${yEndPct}" stroke="#6366f1" stroke-width="0.6" stroke-dasharray="2" />
+              ${reg.points
+                .map((pt) => {
+                  const cx = (pt.x / maxX) * 100;
+                  const cy = 100 - (pt.y / maxY) * 100;
+                  if (cx > 100 || cy < 0 || cy > 100) return '';
+                  return `<circle cx="${cx}" cy="${cy}" r="1.4" fill="#38bdf8" class="cursor-pointer"><title>x: ${pt.x} ${escapeHtml(state.calFilterUnit)}, y: ${pt.y}</title></circle>`;
+                })
+                .join('')}
+            </svg>
+          </div>
+
+          <!-- Tabla Resumen -->
+          <div class="border-t border-neutral-800 pt-4 overflow-x-auto">
+            <h4 class="text-xs font-bold text-neutral-400 uppercase mb-3">Resumen por Nivel de Concentración</h4>
+            <table class="w-full text-xs text-left text-neutral-300">
+              <thead class="bg-neutral-950 text-neutral-400 uppercase">
+                <tr>
+                  <th class="p-2.5 rounded-tl-lg">Estándar</th>
+                  <th class="p-2.5">Conc (${escapeHtml(state.calFilterUnit)})</th>
+                  <th class="p-2.5">Promedio (y)</th>
+                  <th class="p-2.5">Reps</th>
+                  <th class="p-2.5">SD</th>
+                  <th class="p-2.5 rounded-tr-lg">%RSD</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${reg.averages
+                  .map(
+                    (row) => `
+                    <tr class="border-b border-neutral-800/70 hover:bg-neutral-800/40">
+                      <td class="p-2.5 font-medium text-white">${escapeHtml(row.stdName)}</td>
+                      <td class="p-2.5 font-mono">${row.x}</td>
+                      <td class="p-2.5 font-mono text-sky-400">${row.avg.toFixed(3)}</td>
+                      <td class="p-2.5">${row.reps}</td>
+                      <td class="p-2.5 font-mono text-indigo-300">${row.sd.toFixed(4)}</td>
+                      <td class="p-2.5 font-mono ${row.rsd !== null && row.rsd > 5 ? 'text-amber-400' : 'text-emerald-400'}">${row.rsd !== null ? row.rsd.toFixed(2) + '%' : '—'}</td>
+                    </tr>
+                  `
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      };
+
+      updateCalPanel();
+
+      document.getElementById('cal-filter-analyte').onchange = (e) => {
+        state.calFilterAnalyte = e.target.value;
+        state.calFilterUnit = '';
+        renderCalibration(container);
+      };
+      document.getElementById('cal-filter-unit').onchange = (e) => {
+        state.calFilterUnit = e.target.value;
+        renderCalibration(container);
+      };
+      document.getElementById('cal-signal-name').oninput = (e) => {
+        state.calSignalName = e.target.value;
+        saveState();
+        updateCalPanel();
+      };
+      document.getElementById('cal-max-x').oninput = (e) => {
+        state.calLimits.maxX = e.target.value;
+        updateCalPanel();
+      };
+      document.getElementById('cal-max-y').oninput = (e) => {
+        state.calLimits.maxY = e.target.value;
+        updateCalPanel();
+      };
+
+      container.querySelectorAll('.cal-rep-input').forEach((inp) => {
+        inp.oninput = (e) => {
+          const id = e.target.dataset.stdId;
+          const idx = parseInt(e.target.dataset.repIdx, 10);
+          if (!state.calSignals[id]) state.calSignals[id] = ['', '', ''];
+          state.calSignals[id][idx] = e.target.value;
+          saveState();
+          updateCalPanel();
+        };
+      });
+    }
+
+    /* ----- MÓDULO 7: PROPIEDADES (BBDD) Y ANÁLISIS PCA ----- */
+    function renderPropertiesAndPCA(container) {
+      container.innerHTML = `
+        <div class="w-full max-w-7xl mx-auto px-4 md:px-8 py-6 space-y-6">
+          <div class="flex flex-wrap justify-between items-end gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-white">Gestión de Propiedades y Muestras</h2>
+              <p class="text-sm text-neutral-400 mt-1">Matriz físico-química editable y análisis de componentes principales (PCA).</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select id="prop-preset" class="bg-neutral-800 border border-neutral-700 text-neutral-200 text-sm rounded-lg px-3 py-2 outline-none">
+                <option value="">+ Propiedad de suelo...</option>
+                ${SOIL_PROPERTIES_CATALOG.map((p) => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)} (${escapeHtml(p.unit)})</option>`).join('')}
+              </select>
+              <button id="btn-add-custom-col" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 px-3.5 py-2 rounded-lg text-sm font-bold border border-neutral-700 transition">
+                + Personalizada
+              </button>
+              <button id="btn-add-row" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-lg text-sm font-bold transition">
+                + Añadir Muestra
+              </button>
+            </div>
+          </div>
+
+          <!-- Tabla Editable -->
+          <div class="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden shadow-lg">
+            <div class="overflow-x-auto max-h-[400px] custom-scrollbar">
+              <table class="w-full text-sm text-left text-neutral-300 whitespace-nowrap min-w-[700px]">
+                <thead class="text-[11px] uppercase bg-neutral-950 text-neutral-400 border-b border-neutral-800 sticky top-0 z-20">
+                  <tr>
+                    <th class="px-5 py-3.5 bg-neutral-900 sticky left-0 z-30 border-r border-neutral-800">Muestra / Entidad</th>
+                    ${state.pCols
+                      .map(
+                        (col) => `
+                        <th class="px-4 py-3 text-center">
+                          <div class="flex items-center justify-center gap-1.5">
+                            <span>${escapeHtml(col.name)}</span>
+                            <button data-del-col="${col.id}" class="del-col-btn text-neutral-600 hover:text-red-400 text-xs" title="Eliminar columna">&times;</button>
+                          </div>
+                          <span class="text-neutral-500 font-mono text-[10px]">(${escapeHtml(col.unit)})</span>
+                        </th>
+                      `
+                      )
+                      .join('')}
+                    <th class="px-4 py-3 text-center w-16">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${
+                    state.pRows.length === 0
+                      ? `<tr><td colspan="${state.pCols.length + 2}" class="p-8 text-center text-neutral-500 italic">Agrega propiedades (columnas) y muestras (filas) para construir tu matriz.</td></tr>`
+                      : state.pRows
+                          .map(
+                            (row, idx) => `
+                            <tr class="border-b border-neutral-800/60 hover:bg-neutral-800/30 ${idx % 2 === 0 ? 'bg-neutral-900/30' : ''}">
+                              <td class="px-5 py-2.5 font-bold text-white bg-neutral-900/95 sticky left-0 z-10 border-r border-neutral-800">${escapeHtml(row.entity)}</td>
+                              ${state.pCols
+                                .map(
+                                  (col) => `
+                                  <td class="px-2 py-1.5">
+                                    <input data-row-id="${row.id}" data-col-id="${col.id}" type="text" placeholder="—"
+                                      value="${escapeHtml(row.values[col.id] || '')}"
+                                      class="prop-cell-input w-full bg-transparent hover:bg-neutral-950 focus:bg-neutral-950 border border-transparent hover:border-neutral-700 focus:border-sky-500 rounded p-1.5 outline-none text-center font-mono text-neutral-200" />
+                                  </td>
+                                `
+                                )
+                                .join('')}
+                              <td class="px-4 py-2 text-center">
+                                <button data-del-row="${row.id}" class="del-row-btn text-neutral-500 hover:text-red-400 transition" title="Eliminar muestra">🗑️</button>
+                              </td>
+                            </tr>
+                          `
+                          )
+                          .join('')
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Panel PCA -->
+          <div class="bg-neutral-900 rounded-xl border border-neutral-800 p-6 shadow-lg space-y-5">
+            <div class="flex flex-wrap justify-between items-center gap-4">
+              <div>
+                <h3 class="text-lg font-bold text-white">Análisis de Componentes Principales (PCA)</h3>
+                <p class="text-xs text-neutral-400 mt-1">Estandarización Z-score, imputación por media de columna y extracción determinista de PC1 y PC2.</p>
+              </div>
+              <button id="btn-run-pca" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-lg text-sm font-bold transition shadow">
+                Generar Análisis PCA
+              </button>
+            </div>
+            <div id="pca-output"></div>
+          </div>
+        </div>
+      `;
+
+      const renderPCAOutput = () => {
+        const out = document.getElementById('pca-output');
+        if (state.pcaError) {
+          out.innerHTML = `<div class="p-4 bg-red-950/40 border border-red-800 rounded-lg text-red-300 text-sm">⚠️ ${escapeHtml(state.pcaError)}</div>`;
+          return;
+        }
+        if (!state.pcaResult) {
+          out.innerHTML = `<p class="text-xs text-neutral-500 italic">Presiona "Generar Análisis PCA" con al menos 3 muestras y 2 variables numéricas.</p>`;
+          return;
+        }
+
+        const p = state.pcaResult;
+        const zeroX = ((0 - p.minX) / (p.maxX - p.minX)) * 100;
+        const zeroY = 100 - ((0 - p.minY) / (p.maxY - p.minY)) * 100;
+
+        out.innerHTML = `
+          <div class="flex flex-col md:flex-row gap-6">
+            <div class="w-full md:w-1/4 space-y-3">
+              <div class="bg-neutral-950 border border-neutral-800 p-4 rounded-lg">
+                <p class="text-[10px] text-neutral-500 font-bold uppercase">Varianza PC1 (Eje X)</p>
+                <p class="text-2xl font-mono text-emerald-400 mt-1">${p.var1}%</p>
+              </div>
+              <div class="bg-neutral-950 border border-neutral-800 p-4 rounded-lg">
+                <p class="text-[10px] text-neutral-500 font-bold uppercase">Varianza PC2 (Eje Y)</p>
+                <p class="text-2xl font-mono text-sky-400 mt-1">${p.var2}%</p>
+              </div>
+              <p class="text-[11px] text-neutral-500 italic leading-relaxed">
+                Los valores faltantes se imputan con la media de su columna. Pasa el cursor sobre cada punto para ver el nombre de la muestra.
+              </p>
+            </div>
+
+            <div class="flex-1 min-h-[320px] relative border-l-2 border-b-2 border-neutral-700 ml-8 mb-6">
+              <div class="absolute -left-9 top-1/2 -rotate-90 text-xs text-neutral-400 font-bold uppercase">PC2</div>
+              <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 text-xs text-neutral-400 font-bold uppercase">PC1</div>
+              ${zeroX >= 0 && zeroX <= 100 ? `<div class="absolute top-0 bottom-0 border-l border-neutral-800 border-dashed" style="left:${zeroX}%"></div>` : ''}
+              ${zeroY >= 0 && zeroY <= 100 ? `<div class="absolute left-0 right-0 border-t border-neutral-800 border-dashed" style="top:${zeroY}%"></div>` : ''}
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="w-full h-[320px] overflow-visible">
+                ${p.samples
+                  .map((s) => {
+                    const cx = ((s.x - p.minX) / (p.maxX - p.minX)) * 100;
+                    const cy = 100 - ((s.y - p.minY) / (p.maxY - p.minY)) * 100;
+                    return `
+                      <g class="group">
+                        <circle cx="${cx}" cy="${cy}" r="1.8" fill="#10b981" class="cursor-pointer transition group-hover:fill-sky-400">
+                          <title>${escapeHtml(s.entity)} (PC1: ${s.x.toFixed(2)}, PC2: ${s.y.toFixed(2)})</title>
+                        </circle>
+                        <text x="${cx + 2}" y="${cy - 2}" font-size="3.2" fill="#e5e5e5" class="opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">${escapeHtml(s.entity)}</text>
+                      </g>
+                    `;
+                  })
+                  .join('')}
+              </svg>
+            </div>
+          </div>
+        `;
+      };
+
+      renderPCAOutput();
+
+      document.getElementById('prop-preset').onchange = (e) => {
+        const found = SOIL_PROPERTIES_CATALOG.find((x) => x.name === e.target.value);
+        if (found && !state.pCols.some((c) => c.name === found.name)) {
+          state.pCols.push({ id: generateId(), name: found.name, unit: found.unit });
+          saveState();
+          renderPropertiesAndPCA(container);
+        }
+        e.target.value = '';
+      };
+
+      document.getElementById('btn-add-custom-col').onclick = () => {
+        openPromptModal({
+          title: 'Nueva Propiedad Personalizada',
+          fields: [
+            { label: 'Nombre de la propiedad', placeholder: 'Ej. Carbono Orgánico' },
+            { label: 'Unidad de medida', placeholder: 'Ej. %, mg/kg, Adim.', required: false },
+          ],
+          submitLabel: 'Agregar Columna',
+          onSubmit: ([name, unit]) => {
+            state.pCols.push({ id: generateId(), name, unit: unit || 'Adim.' });
+            saveState();
+            renderPropertiesAndPCA(container);
+          },
+        });
+      };
+
+      document.getElementById('btn-add-row').onclick = () => {
+        openPromptModal({
+          title: 'Añadir Muestra / Entidad',
+          fields: [{ label: 'Nombre o código de muestra', placeholder: 'Ej. Suelo Andisol M1' }],
+          submitLabel: 'Añadir Fila',
+          onSubmit: ([entity]) => {
+            state.pRows.push({ id: generateId(), entity, values: {} });
+            saveState();
+            renderPropertiesAndPCA(container);
+          },
+        });
+      };
+
+      container.querySelectorAll('.prop-cell-input').forEach((inp) => {
+        inp.oninput = (e) => {
+          const row = state.pRows.find((r) => r.id === e.target.dataset.rowId);
+          if (row) {
+            row.values[e.target.dataset.colId] = e.target.value;
+            saveState();
+          }
+        };
+      });
+
+      container.querySelectorAll('.del-col-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const colId = btn.dataset.delCol;
+          state.pCols = state.pCols.filter((c) => c.id !== colId);
+          state.pRows.forEach((r) => delete r.values[colId]);
+          saveState();
+          renderPropertiesAndPCA(container);
+        };
+      });
+
+      container.querySelectorAll('.del-row-btn').forEach((btn) => {
+        btn.onclick = () => {
+          state.pRows = state.pRows.filter((r) => r.id !== btn.dataset.delRow);
+          saveState();
+          renderPropertiesAndPCA(container);
+        };
+      });
+
+      document.getElementById('btn-run-pca').onclick = () => {
+        state.pcaError = '';
+        state.pcaResult = null;
+        if (state.pRows.length < 3) {
+          state.pcaError = 'Se requieren al menos 3 muestras para ejecutar un análisis PCA.';
+          renderPCAOutput();
+          return;
+        }
+        const numericCols = state.pCols.filter((c) =>
+          state.pRows.some((r) => !isNaN(parseFloat(r.values[c.id])))
+        );
+        if (numericCols.length < 2) {
+          state.pcaError = 'Se requieren al menos 2 propiedades con valores numéricos.';
+          renderPCAOutput();
+          return;
+        }
+
+        const colMeans = {};
+        numericCols.forEach((c) => {
+          let sum = 0, count = 0;
+          state.pRows.forEach((r) => {
+            const v = parseFloat(r.values[c.id]);
+            if (!isNaN(v)) { sum += v; count++; }
+          });
+          colMeans[c.id] = count > 0 ? sum / count : 0;
+        });
+
+        const matrix = state.pRows.map((r) =>
+          numericCols.map((c) => {
+            const v = parseFloat(r.values[c.id]);
+            return isNaN(v) ? colMeans[c.id] : v;
+          })
+        );
+
+        try {
+          const res = computePCA(matrix);
+          const samples = state.pRows.map((r, i) => ({
+            entity: r.entity,
+            x: res.projected[i].x,
+            y: res.projected[i].y,
+          }));
+          const xs = samples.map((s) => s.x);
+          const ys = samples.map((s) => s.y);
+          let minX = Math.min(...xs), maxX = Math.max(...xs);
+          let minY = Math.min(...ys), maxY = Math.max(...ys);
+          const padX = (maxX - minX) * 0.12 || 1;
+          const padY = (maxY - minY) * 0.12 || 1;
+
+          state.pcaResult = {
+            ...res,
+            samples,
+            minX: minX - padX,
+            maxX: maxX + padX,
+            minY: minY - padY,
+            maxY: maxY + padY,
+          };
+          showToast('Análisis PCA generado con éxito.');
+        } catch (err) {
+          state.pcaError = 'Error matemático al procesar la matriz de datos.';
+        }
+        renderPCAOutput();
+      };
+    }
+
+    /* ----- MÓDULO 8: PROTOCOLOS DE TRABAJO ----- */
+    function renderWorkflows(container) {
+      const activeProto = state.protocols.find((p) => p.id === state.selectedProtocolId) || null;
+
+      container.innerHTML = `
+        <div class="w-full h-full flex flex-col">
+          <div class="px-4 md:px-8 py-4 border-b border-neutral-800 bg-neutral-900 flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h2 class="text-2xl font-bold text-white">Protocolos de Trabajo</h2>
+              <div class="flex flex-wrap items-center gap-2 mt-2">
+                <select id="proto-select" class="p-2 bg-neutral-950 border border-neutral-700 rounded-lg text-sm text-white outline-none focus:border-sky-500">
+                  <option value="" ${!activeProto ? 'selected' : ''}>Selecciona un Protocolo...</option>
+                  ${state.protocols.map((p) => `<option value="${p.id}" ${p.id === state.selectedProtocolId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+                </select>
+                <button id="btn-new-proto" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 px-3 py-2 rounded-lg text-sm font-bold border border-neutral-700 transition">+ Nuevo</button>
+                ${activeProto ? '<button id="btn-del-proto" class="text-neutral-400 hover:text-red-400 p-2 rounded-lg transition" title="Eliminar protocolo">🗑️</button>' : ''}
+              </div>
+            </div>
+          </div>
+
+          ${
+            !activeProto
+              ? `<div class="flex-1 flex items-center justify-center text-neutral-500 border-2 border-dashed border-neutral-800 rounded-xl m-6 min-h-[420px]">
+                   <p class="text-sm">Crea o selecciona un protocolo para diseñar el flujo de trabajo.</p>
+                 </div>`
+              : `<div class="flex-1 flex flex-col md:flex-row overflow-hidden min-h-[540px]">
+                   <!-- Paleta de 10 acciones -->
+                   <div class="w-full md:w-56 bg-neutral-900 border-b md:border-b-0 md:border-r border-neutral-800 p-3 flex md:flex-col gap-2 overflow-x-auto md:overflow-y-auto custom-scrollbar shrink-0">
+                     <h3 class="hidden md:block text-[10px] font-bold text-neutral-500 uppercase tracking-widest pb-1.5 border-b border-neutral-800">Añadir Acción</h3>
+                     ${WORKFLOW_ACTIONS.map(
+                       (act) => `
+                       <button data-add-node="${act.type}" class="proto-add-btn shrink-0 bg-neutral-800 border border-neutral-700 text-left px-3 py-2 rounded-lg text-xs md:text-sm text-neutral-200 transition ${act.hover}">
+                         ${act.label}
+                       </button>
+                     `
+                     ).join('')}
+                   </div>
+
+                   <!-- Lienzo de flujo -->
+                   <div id="proto-canvas" class="flex-1 relative bg-neutral-950 dot-grid overflow-hidden cursor-grab select-none min-h-[480px]">
+                     <div id="proto-viewport" class="absolute top-0 left-0 w-full h-full"></div>
+                   </div>
+                 </div>`
+          }
+        </div>
+      `;
+
+      document.getElementById('proto-select').onchange = (e) => {
+        state.selectedProtocolId = e.target.value;
+        state.protoPan = { x: 0, y: 0 };
+        renderWorkflows(container);
+      };
+
+      document.getElementById('btn-new-proto').onclick = () => {
+        openPromptModal({
+          title: 'Nuevo Protocolo',
+          fields: [{ label: 'Nombre del protocolo', placeholder: 'Ej. Extracción SPE en Agua' }],
+          submitLabel: 'Crear',
+          onSubmit: ([name]) => {
+            const proto = { id: generateId(), name, nodes: [], edges: [] };
+            state.protocols.push(proto);
+            state.selectedProtocolId = proto.id;
+            state.protoPan = { x: 0, y: 0 };
+            saveState();
+            renderWorkflows(container);
+          },
+        });
+      };
+
+      const delBtn = document.getElementById('btn-del-proto');
+      if (delBtn) {
+        delBtn.onclick = () => {
+          openConfirmModal({
+            title: 'Eliminar Protocolo',
+            message: `¿Seguro que deseas eliminar el protocolo "${activeProto.name}"?`,
+            confirmLabel: 'Eliminar',
+            danger: true,
+            onConfirm: () => {
+              state.protocols = state.protocols.filter((p) => p.id !== state.selectedProtocolId);
+              state.selectedProtocolId = state.protocols[0]?.id || '';
+              saveState();
+              renderWorkflows(container);
+            },
+          });
+        };
+      }
+
+      if (!activeProto) return;
+
+      container.querySelectorAll('.proto-add-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const type = btn.dataset.addNode;
+          const prev = activeProto.nodes[activeProto.nodes.length - 1];
+          const newNode = {
+            id: 'n' + Date.now(),
+            type,
+            title: type,
+            desc: 'Descripción del paso...',
+            x: prev ? prev.x + 240 : -state.protoPan.x + 80,
+            y: prev ? prev.y : -state.protoPan.y + 120,
+          };
+          activeProto.nodes.push(newNode);
+          if (prev) activeProto.edges.push({ from: prev.id, to: newNode.id });
+          saveState();
+          drawProtocolCanvas(activeProto);
+        };
+      });
+
+      drawProtocolCanvas(activeProto);
+      bindProtocolCanvasInteractions(activeProto);
+    }
+
+    function drawProtocolCanvas(proto) {
+      const vp = document.getElementById('proto-viewport');
+      const canvas = document.getElementById('proto-canvas');
+      if (!vp || !canvas) return;
+
+      vp.style.transform = `translate(${state.protoPan.x}px, ${state.protoPan.y}px)`;
+      canvas.style.backgroundPosition = `${state.protoPan.x}px ${state.protoPan.y}px`;
+
+      const edgesHtml = proto.edges
+        .map((edge) => {
+          const n1 = proto.nodes.find((n) => n.id === edge.from);
+          const n2 = proto.nodes.find((n) => n.id === edge.to);
+          if (!n1 || !n2) return '';
+          const x1 = n1.x + 208;
+          const y1 = n1.y + 46;
+          const x2 = n2.x;
+          const y2 = n2.y + 46;
+          return `
+            <path d="M ${x1} ${y1} C ${x1 + 50} ${y1}, ${x2 - 50} ${y2}, ${x2} ${y2}" stroke="#6366f1" stroke-width="2.5" fill="none" opacity="0.7" />
+            <circle cx="${x2}" cy="${y2}" r="4" fill="#6366f1" />
+          `;
+        })
+        .join('');
+
+      const nodesHtml = proto.nodes
+        .map(
+          (node) => `
+          <div data-proto-node="${node.id}" class="proto-node absolute w-52 bg-neutral-900 border-2 border-neutral-700 hover:border-sky-500 rounded-xl shadow-xl z-10 cursor-move" style="left:${node.x}px; top:${node.y}px;">
+            <button data-del-pnode="${node.id}" class="del-pnode-btn absolute -top-2.5 -right-2.5 bg-neutral-800 hover:bg-red-900 text-neutral-300 hover:text-white w-6 h-6 rounded-full border border-neutral-600 text-xs flex items-center justify-center shadow" title="Eliminar paso">&times;</button>
+            <div class="px-3 py-1.5 border-b border-neutral-800 bg-neutral-950 rounded-t-xl flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-widest text-sky-400">${escapeHtml(node.type)}</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            </div>
+            <div class="p-2.5 space-y-1">
+              <input data-pnode-title="${node.id}" type="text" value="${escapeHtml(node.title)}"
+                class="pnode-input w-full bg-transparent text-white font-bold text-xs outline-none border-b border-transparent focus:border-sky-500 pb-0.5" />
+              <textarea data-pnode-desc="${node.id}" rows="2"
+                class="pnode-input w-full bg-transparent text-neutral-400 text-[11px] outline-none resize-none rounded hover:bg-neutral-800/50 p-1">${escapeHtml(node.desc)}</textarea>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      vp.innerHTML = `
+        <svg class="absolute top-0 left-0 w-[5000px] h-[5000px] pointer-events-none">${edgesHtml}</svg>
+        ${nodesHtml}
+      `;
+
+      // Eventos de edición inline sin perder foco
+      vp.querySelectorAll('[data-pnode-title]').forEach((inp) => {
+        inp.onmousedown = (e) => e.stopPropagation();
+        inp.oninput = (e) => {
+          const n = proto.nodes.find((x) => x.id === e.target.dataset.pnodeTitle);
+          if (n) { n.title = e.target.value; saveState(); }
+        };
+      });
+
+      vp.querySelectorAll('[data-pnode-desc]').forEach((ta) => {
+        ta.onmousedown = (e) => e.stopPropagation();
+        ta.oninput = (e) => {
+          const n = proto.nodes.find((x) => x.id === e.target.dataset.pnodeDesc);
+          if (n) { n.desc = e.target.value; saveState(); }
+        };
+      });
+
+      vp.querySelectorAll('.del-pnode-btn').forEach((btn) => {
+        btn.onmousedown = (e) => e.stopPropagation();
+        btn.onclick = () => {
+          const id = btn.dataset.delPnode;
+          proto.nodes = proto.nodes.filter((n) => n.id !== id);
+          // Limpieza automática de aristas huérfanas al borrar un nodo
+          proto.edges = proto.edges.filter((edge) => edge.from !== id && edge.to !== id);
+          saveState();
+          drawProtocolCanvas(proto);
+        };
+      });
+    }
+
+    function bindProtocolCanvasInteractions(proto) {
+      const canvas = document.getElementById('proto-canvas');
+      if (!canvas) return;
+      let isPanning = false;
+      let dragNode = null;
+      let panStart = { x: 0, y: 0 };
+
+      canvas.onmousedown = (e) => {
+        if (e.target.closest('.pnode-input') || e.target.closest('.del-pnode-btn')) return;
+        const nodeEl = e.target.closest('.proto-node');
+        if (nodeEl) {
+          const node = proto.nodes.find((n) => n.id === nodeEl.dataset.protoNode);
+          if (node) {
+            dragNode = { node, startX: e.clientX, startY: e.clientY, origX: node.x, origY: node.y };
+          }
+        } else {
+          isPanning = true;
+          canvas.classList.replace('cursor-grab', 'cursor-grabbing');
+          panStart = { x: e.clientX - state.protoPan.x, y: e.clientY - state.protoPan.y };
+        }
+      };
+
+      canvas.onmousemove = (e) => {
+        if (dragNode) {
+          dragNode.node.x = dragNode.origX + (e.clientX - dragNode.startX);
+          dragNode.node.y = dragNode.origY + (e.clientY - dragNode.startY);
+          drawProtocolCanvas(proto);
+        } else if (isPanning) {
+          state.protoPan = { x: e.clientX - panStart.x, y: e.clientY - panStart.y };
+          const vp = document.getElementById('proto-viewport');
+          if (vp) vp.style.transform = `translate(${state.protoPan.x}px, ${state.protoPan.y}px)`;
+          canvas.style.backgroundPosition = `${state.protoPan.x}px ${state.protoPan.y}px`;
+        }
+      };
+
+      const stop = () => {
+        if (dragNode) saveState();
+        isPanning = false;
+        dragNode = null;
+        canvas.classList.replace('cursor-grabbing', 'cursor-grab');
+      };
+      canvas.onmouseup = stop;
+      canvas.onmouseleave = stop;
+    }
+
+    /* ----- MÓDULO 9: ETIQUETAS DE SOLUCIONES ----- */
+    function renderLabels(container) {
+      container.innerHTML = `
+        <div class="w-full max-w-7xl mx-auto px-4 md:px-8 py-6 print:p-0">
+          <div class="no-print flex items-center justify-between mb-6">
+            <div>
+              <h2 class="text-2xl font-bold text-white">Etiquetas de Soluciones</h2>
+              <p class="text-sm text-neutral-400 mt-1">Formato optimizado para impresión directa en papel adhesivo o A4.</p>
+            </div>
+            <button id="btn-print-labels" class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-4 py-2 rounded-lg text-sm transition">
+              🖨️ Imprimir Etiquetas
+            </button>
+          </div>
+
+          ${
+            state.inventory.length === 0
+              ? '<p class="text-neutral-500 text-sm italic">No hay soluciones registradas para etiquetar.</p>'
+              : `<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 print:grid-cols-3 print:gap-2">
+                   ${state.inventory
+                     .map(
+                       (sol) => `
+                       <div class="bg-white border border-neutral-300 p-4 rounded-xl text-black shadow-sm print:border-black print:rounded-none relative page-break-inside-avoid">
+                         ${sol.isStandard ? '<span class="absolute top-2 right-2 border border-black text-[9px] font-bold px-1.5 py-0.5 rounded">STD</span>' : ''}
+                         <h4 class="font-black text-sm uppercase truncate pr-8">${escapeHtml(sol.name)}</h4>
+                         <p class="font-mono text-base font-bold mt-1.5 bg-neutral-100 inline-block px-2 py-0.5 border border-neutral-300">
+                           ${escapeHtml(sol.concentration)} ${escapeHtml(sol.unit)}
+                         </p>
+                         <div class="text-[10px] mt-3 border-t border-neutral-200 pt-2 space-y-0.5 font-mono">
+                           <p><strong>LOTE:</strong> ${escapeHtml(sol.batchId)}</p>
+                           <p><strong>EXPIRA:</strong> ${escapeHtml(sol.expiryDate)}</p>
+                         </div>
+                       </div>
+                     `
+                     )
+                     .join('')}
+                 </div>`
+          }
+        </div>
+      `;
+
+      document.getElementById('btn-print-labels').onclick = () => window.print();
+    }
+
+    /* =======================================================================
+       6. EVENTOS GLOBALES E INICIALIZACIÓN
+       ======================================================================= */
+
+    function toggleMobileMenu(forceState) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      const iconOpen = document.getElementById('icon-menu-open');
+      const iconClose = document.getElementById('icon-menu-close');
+
+      const isCurrentlyOpen = !sidebar.classList.contains('-translate-x-full');
+      const nextOpen = typeof forceState === 'boolean' ? forceState : !isCurrentlyOpen;
+
+      sidebar.classList.toggle('-translate-x-full', !nextOpen);
+      backdrop.classList.toggle('hidden', !nextOpen);
+      iconOpen.classList.toggle('hidden', nextOpen);
+      iconClose.classList.toggle('hidden', !nextOpen);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('btn-mobile-menu').addEventListener('click', () => toggleMobileMenu());
+      document.getElementById('mobile-backdrop').addEventListener('click', () => toggleMobileMenu(false));
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-overlay').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-overlay') closeModal();
+      });
+
+      renderApp();
+    });
+  </script>
+</body>
+</html>
